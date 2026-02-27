@@ -1,0 +1,115 @@
+# .claude/skills 아키텍처
+
+> Part 6 구현 완료 (2026.02.27)
+
+---
+
+## 디렉토리 구조
+
+```
+.claude/skills/
+├── implement/           # /implement — 기능 구현 오케스트레이터
+│   └── SKILL.md
+├── code-review/         # /code-review — 코드 리뷰 통합
+│   └── SKILL.md
+├── api-docs/            # /api-docs — API 문서화 검증
+│   └── SKILL.md
+└── gradle-review/       # /gradle-review — Gradle Best Practice 검증 (기존)
+    └── SKILL.md
+```
+
+---
+
+## 스킬 설계 전략
+
+### 역할 분담
+
+| 스킬 | 유형 | 에이전트 활용 |
+|------|------|-------------|
+| `/implement` | **오케스트레이터** | feature-impl, test-runner, impl-reviewer, senior-reviewer 위임 |
+| `/code-review` | **통합 검증** | test-runner, impl-reviewer, senior-reviewer 위임 |
+| `/api-docs` | **단독 검증** | 자체 수행 (읽기 전용) |
+| `/gradle-review` | **단독 검증** | 자체 수행 (읽기 전용) |
+
+### 도구 권한
+
+| 스킬 | Write/Edit | Task | 근거 |
+|------|-----------|------|------|
+| implement | ✅ | ✅ | 코드 작성 + 에이전트 위임 |
+| code-review | ❌ | ✅ | 읽기 전용 + 에이전트 위임 |
+| api-docs | ❌ | ❌ | 읽기 전용, 단독 검증 |
+| gradle-review | ❌ | ❌ | 읽기 전용, 단독 검증 |
+
+---
+
+## 스킬별 상세
+
+### /implement (148줄) — 구현 오케스트레이터
+
+4단계 워크플로우:
+
+```
+Phase 1: 분석 — 요구사항 파악 + 기존 코드 스캔 + 영향 범위
+Phase 2: 계획 — 태스크 분해 + 테스트 시나리오 → Sync Point ①
+Phase 3: 구현 — feature-impl 에이전트 (병렬 가능)
+Phase 4: 검증 — test-runner + impl-reviewer + senior-reviewer → Sync Point ②
+```
+
+핵심 설계:
+- **Sync Point 2개**: 계획 승인(①), 최종 확인(②) — 사용자 컨트롤 보장
+- **파일 소유권**: 하나의 에이전트가 하나의 파일 소유 (충돌 방지)
+- **구현 순서**: Entity → Repository → Service → Facade → Controller
+
+### /code-review (95줄) — 코드 리뷰 통합
+
+3개 에이전트를 순차 실행:
+
+```
+Step 1: test-runner — ktlintCheck + detekt + compileKotlin + test
+Step 2: impl-reviewer — rules 준수 (7개 항목)
+Step 3: senior-reviewer — 설계 품질 (CRITICAL/WARNING/INFO)
+```
+
+- `$ARGUMENTS`로 특정 파일/디렉토리 지정 가능
+- 인자 없으면 `git diff` 기반 최근 변경사항 대상
+
+### /api-docs (129줄) — API 문서화 검증
+
+SpringDoc 어노테이션 완성도 검사:
+
+| 레벨 | 검증 항목 |
+|------|----------|
+| 클래스 | `@Tag(name, description)` |
+| 메서드 | `@Operation(summary, description)`, `@ApiResponse` |
+| DTO | `@Schema(description, example)` |
+
+- grep 기반 자동 검증 스크립트 내장
+- 엔드포인트별 문서화 상태 테이블 출력
+
+### /gradle-review (96줄) — Gradle Best Practice (기존)
+
+10개 Do/Don't 체크리스트:
+- Task 등록, 의존성 스코프, 버전 관리, 저장소 선언, Convention Plugin 등
+- `@docs/insight/gradle-best-practice.md` 참조
+
+---
+
+## 호출 방법
+
+```bash
+# 슬래시 커맨드로 호출
+/implement User 도메인 CRUD API 구현
+/code-review api/src/main/kotlin/com/reelsup/api/user/
+/api-docs UserController
+/gradle-review
+```
+
+---
+
+## 검증 결과
+
+- [x] 4개 스킬 생성 (implement, code-review, api-docs, gradle-review)
+- [x] YAML frontmatter 공식 필드만 사용 (name, description, argument-hint, allowed-tools)
+- [x] implement/code-review: Task tool로 에이전트 위임 (disable-model-invocation 미사용)
+- [x] api-docs/gradle-review: 읽기 전용 단독 검증
+- [x] 비공식 필드(context, agent) 제거 완료

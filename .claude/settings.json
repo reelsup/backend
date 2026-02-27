@@ -1,0 +1,34 @@
+{
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Write|Edit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "./gradlew ktlintFormat -q 2>/dev/null || true"
+          }
+        ]
+      },
+      {
+        "matcher": "Write|Edit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "./gradlew compileKotlin -q 2>/dev/null || true"
+          }
+        ]
+      }
+    ]
+  },
+  "permissions": {
+    "allow": [
+      "Write",
+      "Edit",
+      "Bash(./gradlew *)",
+      "Bash(docker *)",
+      "Bash(docker compose *)",
+      "Bash(git *)"
+    ]
+  }
+}
