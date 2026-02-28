@@ -16,6 +16,7 @@ import org.hibernate.annotations.SQLRestriction
 class User(
     provider: AuthProvider,
     providerId: String,
+    @Column(nullable = false, unique = true)
     var email: String,
     @Column(nullable = false, length = 100)
     var nickname: String,

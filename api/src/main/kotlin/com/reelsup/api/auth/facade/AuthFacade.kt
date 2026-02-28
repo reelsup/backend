@@ -5,6 +5,7 @@ import com.reelsup.api.auth.dto.RefreshRequest
 import com.reelsup.api.auth.dto.TokenResponse
 import com.reelsup.api.auth.service.AuthService
 import com.reelsup.api.auth.validator.AuthValidator
+import org.springframework.security.core.Authentication
 import org.springframework.stereotype.Component
 
 @Component
@@ -22,5 +23,8 @@ class AuthFacade(
         return authService.refresh(userId)
     }
 
-    fun logout(userId: Long) = authService.logout(userId)
+    fun logout(authentication: Authentication) {
+        val userId = authValidator.validateLogout(authentication)
+        authService.logout(userId)
+    }
 }
