@@ -1,0 +1,95 @@
+name: Load Test
+
+on:
+  workflow_dispatch:
+    inputs:
+      users:
+        description: "Number of virtual users"
+        required: false
+        default: "10"
+      ramp-duration:
+        description: "Ramp-up duration in seconds"
+        required: false
+        default: "10"
+      simulation:
+        description: "Simulation class (empty = all)"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  load-test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: reelsup_local
+          POSTGRES_USER: reelsup
+          POSTGRES_PASSWORD: reelsup
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd="pg_isready -U reelsup -d reelsup_local"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd="redis-cli ping"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: ./.github/actions/setup-build
+        with:
+          cache-read-only: true
+
+      - name: Start API server
+        run: |
+          ./gradlew :api:bootRun \
+            -Dspring.profiles.active=local \
+            -Dspring.datasource.url=jdbc:postgresql://localhost:5433/reelsup_local \
+            -Dspring.datasource.username=reelsup \
+            -Dspring.datasource.password=reelsup \
+            &
+          echo "Waiting for server readiness..."
+          for i in $(seq 1 60); do
+            if curl -sf http://localhost:8080/actuator/health/readiness > /dev/null 2>&1; then
+              echo "Server is ready"
+              break
+            fi
+            if [ "$i" -eq 60 ]; then
+              echo "Server failed to start"
+              exit 1
+            fi
+            sleep 2
+          done
+
+      - name: Run Gatling load test
+        run: |
+          GATLING_CMD=":loadtest:gatlingRun"
+          if [ -n "${{ inputs.simulation }}" ]; then
+            GATLING_CMD=":loadtest:gatlingRun-${{ inputs.simulation }}"
+          fi
+          ./gradlew ${GATLING_CMD} \
+            -Dusers=${{ inputs.users }} \
+            -DrampDuration=${{ inputs.ramp-duration }}
+
+      - name: Upload Gatling report
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: gatling-report
+          path: loadtest/build/reports/gatling/
+          retention-days: 14

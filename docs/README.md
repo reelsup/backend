@@ -15,6 +15,9 @@ docs/
 │   ├── rules.md                       #   .claude/rules 코딩 규칙 (11개)
 │   ├── observability.md               #   Logging, Health Check, Metrics
 │   ├── claude-settings.md             #   .claude 설정 (settings.json, CLAUDE.md)
+│   ├── testing.md                     #   테스트 아키텍처 (Unit / E2E 분리 + Testcontainers)
+│   ├── ci-cd.md                       #   CI/CD 파이프라인 (GitHub Actions)
+│   ├── load-testing.md                #   부하 테스트 (Gatling)
 │   ├── agents.md                      #   .claude/agents 서브에이전트 (4개)
 │   └── skills.md                      #   .claude/skills 스킬 (4개)
 ├── plan/                              # 완료된 계획 문서 (의사결정 기록)
