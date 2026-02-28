@@ -1,0 +1,47 @@
+version: 2
+updates:
+  - package-ecosystem: gradle
+    directory: /
+    schedule:
+      interval: weekly
+    target-branch: develop
+    open-pull-requests-limit: 5
+    labels:
+      - dependencies
+    reviewers:
+      - reelsup/backend
+    groups:
+      spring:
+        patterns:
+          - 'org.springframework*'
+      kotlin:
+        patterns:
+          - 'org.jetbrains.kotlin*'
+      test-dependencies:
+        patterns:
+          - 'io.kotest*'
+          - 'io.mockk*'
+          - 'com.ninja-squad*'
+          - 'org.testcontainers*'
+
+  - package-ecosystem: docker
+    directory: /docker
+    schedule:
+      interval: weekly
+    target-branch: develop
+    open-pull-requests-limit: 3
+    labels:
+      - dependencies
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    target-branch: develop
+    open-pull-requests-limit: 5
+    labels:
+      - dependencies
+    groups:
+      actions:
+        patterns:
+          - '*'

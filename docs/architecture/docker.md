@@ -106,23 +106,39 @@ services:
 
 ## Dockerfile 상세
 
-### 멀티스테이지 빌드
+### 3-Stage 레이어드 JAR 빌드
 
 ```
 Stage 1: gradle:8.14-jdk21 (빌드)
   - Gradle 캐시 마운트 (--mount=type=cache)
   - ARG MODULE로 모듈 선택
-  - bootJar 생성 (bootJar disabled 시 jar fallback)
+  - bootJar 생성
 
-Stage 2: eclipse-temurin:21-jre-alpine (런타임)
+Stage 2: eclipse-temurin:21-jdk-alpine (레이어 추출)
+  - java -Djarmode=tools extract --layers
+  - Fat JAR → 4개 레이어로 분리
+
+Stage 3: eclipse-temurin:21-jre-alpine (런타임)
   - 비루트 사용자 (UID/GID 1001)
-  - jar 파일만 복사
+  - 4개 레이어 순서대로 COPY
+  - JarLauncher로 실행
 ```
 
-### 레이어 캐시 최적화 순서
+### 레이어드 JAR 구조
+
+| 순서 | COPY 대상 | 변경 빈도 |
+|------|----------|----------|
+| 1 | dependencies/ | 매우 낮음 (라이브러리 업데이트 시만) |
+| 2 | spring-boot-loader/ | 매우 낮음 (Spring Boot 업그레이드 시만) |
+| 3 | snapshot-dependencies/ | 해당 없음 |
+| 4 | application/ | 높음 (**코드 변경 시 이것만 교체**) |
+
+> Fat JAR 방식 대비 코드만 변경된 경우 ~90% 이상 Docker 레이어 캐시 재사용 가능
+
+### 빌드 소스 레이어 캐시 최적화 순서
 
 ```
-변경 빈도 낮음 → 높음 순서로 COPY
+변경 빈도 낮음 → 높음 순서로 COPY (Stage 1)
 1. gradle/, gradlew, *.kts, gradle.properties  (빌드 스크립트)
 2. build-logic/                                 (Convention Plugins)
 3. common/                                      (공통 모듈)
@@ -133,11 +149,12 @@ Stage 2: eclipse-temurin:21-jre-alpine (런타임)
 
 | 항목 | 선택 | 근거 |
 |------|------|------|
+| JAR 방식 | **레이어드 JAR** | 코드 변경 시 application 레이어만 교체, 빌드 캐시 극대화 |
 | 베이스 이미지 | **eclipse-temurin:21-jre-alpine** | Adoptium 공식, 경량(~130MB) |
 | 비루트 사용자 | **UID/GID 1001 고정** | K8s SecurityContext와 매핑 용이 |
 | Gradle 캐시 | **--mount=type=cache** | 반복 빌드 시 의존성 다운로드 재사용 |
 | 테스트 스킵 | **-x test** | 이미지 빌드 시 테스트 불필요 (CI에서 별도 실행) |
-| bootJar fallback | **bootJar \|\| jar** | bootJar disabled 모듈(batch)도 빌드 가능 |
+| ENTRYPOINT | **JarLauncher** | 레이어드 JAR 실행 방식 (`java -jar` 대신) |
 
 ### 사용 예시
 
@@ -145,7 +162,7 @@ Stage 2: eclipse-temurin:21-jre-alpine (런타임)
 # API 모듈 이미지 빌드
 docker build --build-arg MODULE=api -f docker/Dockerfile -t reelsup-api .
 
-# Batch 모듈 이미지 빌드
+# Batch 모듈 이미지 빌드 (bootJar가 활성화된 경우만)
 docker build --build-arg MODULE=batch -f docker/Dockerfile -t reelsup-batch .
 ```
 

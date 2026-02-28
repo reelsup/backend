@@ -3,7 +3,6 @@ package com.reelsup.api.user.service
 import com.reelsup.api.user.dto.CreateUserRequest
 import com.reelsup.api.user.dto.UpdateUserRequest
 import com.reelsup.api.user.entity.User
-import com.reelsup.api.user.exception.UserDuplicateProviderException
 import com.reelsup.api.user.exception.UserNotFoundException
 import com.reelsup.api.user.repository.UserRepository
 import com.reelsup.common.enums.AuthProvider
@@ -33,14 +32,8 @@ class UserServiceTest :
                     profileImageUrl = "https://example.com/photo.jpg",
                 )
 
-            every {
-                userRepository.existsByProviderAndProviderId(AuthProvider.GOOGLE, "google-123")
-            } returns false
-
             every { userRepository.save(any<User>()) } answers {
-                firstArg<User>().apply {
-                    // id는 BaseEntity에서 protected set이므로 저장 후 반환 시뮬레이션
-                }
+                firstArg<User>()
             }
 
             `when`("사용자를 생성하면") {
@@ -53,28 +46,6 @@ class UserServiceTest :
                     result.nickname shouldBe "테스트유저"
                     result.profileImageUrl shouldBe "https://example.com/photo.jpg"
                     result.role shouldBe UserRole.USER
-                }
-            }
-        }
-
-        given("이미 등록된 소셜 계정으로 생성 요청이 주어졌을 때") {
-            val request =
-                CreateUserRequest(
-                    provider = AuthProvider.GOOGLE,
-                    providerId = "google-duplicate",
-                    email = "dup@gmail.com",
-                    nickname = "중복유저",
-                )
-
-            every {
-                userRepository.existsByProviderAndProviderId(AuthProvider.GOOGLE, "google-duplicate")
-            } returns true
-
-            `when`("사용자를 생성하면") {
-                then("UserDuplicateProviderException이 발생한다") {
-                    shouldThrow<UserDuplicateProviderException> {
-                        userService.createUser(request)
-                    }
                 }
             }
         }

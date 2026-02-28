@@ -9,17 +9,24 @@ COPY build-logic/ build-logic/
 COPY common/ common/
 ARG MODULE
 COPY ${MODULE}/ ${MODULE}/
-# bootJar가 disabled인 모듈(batch 등)은 jar task로 fallback
 RUN --mount=type=cache,target=/home/gradle/.gradle \
-    ./gradlew :${MODULE}:bootJar --no-daemon -x test 2>/dev/null \
-    || ./gradlew :${MODULE}:jar --no-daemon -x test
+    ./gradlew :${MODULE}:bootJar --no-daemon -x test
 
-# Stage 2: Runtime
+# Stage 2: Extract layered JAR
+FROM eclipse-temurin:21-jdk-alpine AS extractor
+WORKDIR /app
+ARG MODULE
+COPY --from=builder /app/${MODULE}/build/libs/*.jar app.jar
+RUN java -Djarmode=tools -jar app.jar extract --layers --destination extracted
+
+# Stage 3: Runtime
 FROM eclipse-temurin:21-jre-alpine
 RUN addgroup -S -g 1001 app && adduser -S -u 1001 -G app app
 USER app
 WORKDIR /app
-ARG MODULE
-COPY --from=builder /app/${MODULE}/build/libs/*.jar app.jar
+COPY --from=extractor /app/extracted/dependencies/ ./
+COPY --from=extractor /app/extracted/spring-boot-loader/ ./
+COPY --from=extractor /app/extracted/snapshot-dependencies/ ./
+COPY --from=extractor /app/extracted/application/ ./
 EXPOSE 8080
-ENTRYPOINT ["java", "-jar", "app.jar"]
+ENTRYPOINT ["java", "org.springframework.boot.loader.launch.JarLauncher"]

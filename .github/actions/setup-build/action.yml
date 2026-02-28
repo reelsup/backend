@@ -1,0 +1,19 @@
+name: Setup Build Environment
+description: Java 21 + Gradle setup with caching
+
+inputs:
+  cache-read-only:
+    description: 'Gradle cache read-only mode'
+    default: 'true'
+  dependency-graph:
+    description: 'Dependency graph generation mode'
+    default: 'generate-and-submit'
+
+runs:
+  using: composite
+  steps:
+    - uses: gradle/actions/setup-gradle@748248ddd2a24f49513d8f472f81c3a07d4d50e1 # v4.4.4
+      with:
+        cache-read-only: ${{ inputs.cache-read-only }}
+        validate-wrappers: true
+        dependency-graph: ${{ inputs.dependency-graph }}

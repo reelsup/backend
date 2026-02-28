@@ -15,11 +15,12 @@ reelsup-backend/
 │   ├── settings.gradle.kts          #   Version Catalog 공유 설정
 │   ├── build.gradle.kts             #   kotlin-dsl + 플러그인 의존성
 │   └── src/main/kotlin/
-│       ├── reelsup.kotlin-conventions.gradle.kts   # 기반: Kotlin + 코드 품질 + 테스트
-│       ├── reelsup.spring-conventions.gradle.kts   # Spring Boot + SpringDoc
-│       └── reelsup.jpa-conventions.gradle.kts      # JPA + Flyway + QueryDSL + PostgreSQL
+│       ├── reelsup.kotlin-conventions.gradle.kts      # 기반: Kotlin + 코드 품질 + 테스트
+│       ├── reelsup.spring-conventions.gradle.kts      # Spring Boot + SpringDoc
+│       ├── reelsup.jpa-conventions.gradle.kts         # JPA + Flyway + QueryDSL + PostgreSQL
+│       └── reelsup.e2e-test-conventions.gradle.kts    # E2E 소스셋 + Testcontainers
 ├── api/                             # Spring Boot API 모듈 (bootJar 생성)
-│   └── build.gradle.kts             #   spring-conventions + jpa-conventions
+│   └── build.gradle.kts             #   spring + jpa + e2e-test conventions
 ├── batch/                           # Batch 모듈 (아직 빈 모듈, bootJar 비활성화)
 │   └── build.gradle.kts             #   spring-conventions
 ├── common/                          # 공통 라이브러리 모듈 (BaseEntity, ErrorCode 등)
@@ -44,12 +45,14 @@ common ──→ Spring Boot BOM (JPA, Web) — BaseEntity, BusinessException용
 ### Convention Plugin 상속
 
 ```
-reelsup.kotlin-conventions           ← common이 직접 사용
+reelsup.kotlin-conventions              ← common이 직접 사용
     │
-    ├── reelsup.spring-conventions   ← api, batch가 사용
+    ├── reelsup.spring-conventions      ← api, batch가 사용
     │       (kotlin-conventions 포함)
+    │       │
+    │       └── reelsup.e2e-test-conventions  ← api가 적용 (E2E 소스셋)
     │
-    └── reelsup.jpa-conventions      ← api가 추가 적용
+    └── reelsup.jpa-conventions         ← api가 추가 적용
             (독립 — spring과 조합 사용)
 ```
 
@@ -161,6 +164,19 @@ dependencyResolutionManagement {
 | DB | PostgreSQL 드라이버 (runtimeOnly) |
 | BOM | `platform(SpringBootPlugin.BOM_COORDINATES)` |
 
+### reelsup.e2e-test-conventions (E2E 테스트용)
+
+| 역할 | 내용 |
+|------|------|
+| 상속 | spring-conventions 포함 |
+| 소스셋 | JVM Test Suite로 `e2eTest` 등록 |
+| 의존성 | Testcontainers BOM (1.21.0), spring-boot-testcontainers, WebTestClient, Kotest, Spring Test |
+| 의존성 상속 | `e2eTestImplementation extendsFrom implementation` |
+| 실행 순서 | `e2eTest shouldRunAfter test`, `check dependsOn e2eTest` |
+| kapt | e2eTest 소스셋에서 비활성화 (QueryDSL 불필요) |
+
+> 상세: [testing.md](testing.md)
+
 ---
 
 ## 빌드 성능 설정
@@ -194,6 +210,7 @@ org.gradle.jvmargs=-Xmx2g -XX:+UseParallelGC
 | Flyway | — | Spring Boot BOM (starter-flyway) |
 | PostgreSQL | — | Spring Boot BOM |
 | Jackson | — | Spring Boot BOM |
+| Testcontainers | 1.21.0 | Version Catalog + Testcontainers BOM |
 | ktlint plugin | 14.0.1 | Version Catalog |
 | detekt | 1.23.8 | Version Catalog |
 
@@ -221,6 +238,7 @@ org.gradle.jvmargs=-Xmx2g -XX:+UseParallelGC
 - [x] `./gradlew ktlintCheck` 린트 통과
 - [x] `./gradlew detekt` 정적 분석 통과
 - [x] Configuration Cache 정상 동작
-- [x] api 모듈 테스트 통과 (Kotest BehaviorSpec + Spring 컨텍스트 로드)
+- [x] api 모듈 단위 테스트 통과 (Kotest BehaviorSpec + MockK)
+- [x] api 모듈 E2E 테스트 통과 (Testcontainers + WebTestClient)
 - [x] api 모듈 bootJar 생성 성공
 - [x] batch 모듈 bootJar 비활성화 + jar 생성 성공

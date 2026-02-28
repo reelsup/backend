@@ -1,0 +1,27 @@
+name: Deploy
+
+on:
+  workflow_call:
+    inputs:
+      environment:
+        required: true
+        type: string
+      image-tag:
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    name: Deploy to ${{ inputs.environment }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: ${{ inputs.environment }}
+    steps:
+      - name: Placeholder
+        run: |
+          echo "::warning::Deploy stub — infrastructure not yet implemented"
+          echo "Environment: ${{ inputs.environment }}"
+          echo "Image tag: ${{ inputs.image-tag }}"

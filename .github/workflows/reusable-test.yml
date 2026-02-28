@@ -1,0 +1,58 @@
+name: Reusable Test Pipeline
+
+on:
+  workflow_call:
+    inputs:
+      cache-read-only:
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    name: Lint
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/setup-build
+        with:
+          cache-read-only: ${{ inputs.cache-read-only }}
+
+      - run: ./gradlew ktlintCheck detekt
+
+  test:
+    name: Unit Test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/setup-build
+        with:
+          cache-read-only: ${{ inputs.cache-read-only }}
+
+      - run: ./gradlew test
+
+  e2e-test:
+    name: E2E Test
+    needs: test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/setup-build
+        with:
+          cache-read-only: ${{ inputs.cache-read-only }}
+
+      - run: ./gradlew e2eTest

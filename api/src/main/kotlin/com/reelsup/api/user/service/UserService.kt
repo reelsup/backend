@@ -3,7 +3,6 @@ package com.reelsup.api.user.service
 import com.reelsup.api.user.dto.CreateUserRequest
 import com.reelsup.api.user.dto.UpdateUserRequest
 import com.reelsup.api.user.entity.User
-import com.reelsup.api.user.exception.UserDuplicateProviderException
 import com.reelsup.api.user.exception.UserNotFoundException
 import com.reelsup.api.user.repository.UserRepository
 import io.github.oshai.kotlinlogging.KotlinLogging
@@ -28,10 +27,6 @@ class UserService(
 
     @Transactional
     fun createUser(request: CreateUserRequest): User {
-        if (userRepository.existsByProviderAndProviderId(request.provider, request.providerId)) {
-            throw UserDuplicateProviderException(request.provider.name, request.providerId)
-        }
-
         val user =
             User(
                 provider = request.provider,

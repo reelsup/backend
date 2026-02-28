@@ -10,7 +10,7 @@ AI를 활용한 숏폼 영상 자동 생성 서비스의 백엔드 API 서버입
 | Framework | Spring Boot 4.0 (Spring Framework 7) |
 | Database | PostgreSQL 17, JPA + Kotlin JDSL |
 | Build | Gradle 8.14 (Kotlin DSL), Convention Plugins |
-| Test | Kotest 6.x (BehaviorSpec) + MockK |
+| Test | Kotest 6.x (BehaviorSpec) + MockK + Testcontainers |
 | Code Quality | ktlint + detekt |
 | API Docs | SpringDoc OpenAPI 3 |
 | Observability | Micrometer + Prometheus, kotlin-logging |
@@ -60,6 +60,25 @@ cd docker && docker compose up -d && cd ..
 
 - Swagger UI: `http://localhost:8080/swagger-ui.html`
 - OpenAPI JSON: `http://localhost:8080/v3/api-docs`
+
+## Testing
+
+단위 테스트와 E2E 테스트가 소스셋으로 분리되어 있습니다.
+
+```bash
+./gradlew test        # 단위 테스트 (MockK, DB 불필요)
+./gradlew e2eTest     # E2E 테스트 (Testcontainers, Docker 필요)
+./gradlew check       # 전체 (단위 + E2E + ktlint + detekt)
+```
+
+| 구분 | 소스셋 | 특성 |
+|------|--------|------|
+| 단위 | `src/test/` | MockK 기반, 병렬, ~6초 |
+| E2E | `src/e2eTest/` | Testcontainers (PostgreSQL + Redis), WebTestClient, 순차, ~10초 |
+
+E2E 테스트는 Docker가 실행 중이어야 합니다 (Testcontainers가 컨테이너를 자동 생성/정리).
+
+자세한 내용은 [`docs/architecture/testing.md`](docs/architecture/testing.md)를 참조하세요.
 
 ## Architecture
 

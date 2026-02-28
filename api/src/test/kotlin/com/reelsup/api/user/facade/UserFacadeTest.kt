@@ -4,6 +4,7 @@ import com.reelsup.api.user.dto.CreateUserRequest
 import com.reelsup.api.user.dto.UpdateUserRequest
 import com.reelsup.api.user.entity.User
 import com.reelsup.api.user.service.UserService
+import com.reelsup.api.user.validator.UserValidator
 import com.reelsup.common.enums.AuthProvider
 import com.reelsup.common.enums.UserRole
 import io.kotest.core.spec.style.BehaviorSpec
@@ -17,8 +18,9 @@ import org.springframework.data.domain.PageRequest
 
 class UserFacadeTest :
     BehaviorSpec({
+        val userValidator = mockk<UserValidator>()
         val userService = mockk<UserService>()
-        val userFacade = UserFacade(userService)
+        val userFacade = UserFacade(userValidator, userService)
 
         given("사용자 단건 조회 요청이 주어졌을 때") {
             val user =
@@ -84,12 +86,14 @@ class UserFacadeTest :
                     nickname = "애플유저",
                 )
 
+            justRun { userValidator.validateCreateUser(request) }
             every { userService.createUser(request) } returns user
 
             `when`("사용자를 생성하면") {
                 val result = userFacade.createUser(request)
 
-                then("UserResponse로 변환되어 반환된다") {
+                then("Validator 검증 후 UserResponse로 변환되어 반환된다") {
+                    verify(exactly = 1) { userValidator.validateCreateUser(request) }
                     result.provider shouldBe AuthProvider.APPLE
                     result.nickname shouldBe "애플유저"
                 }

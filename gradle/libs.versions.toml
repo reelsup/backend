@@ -23,6 +23,8 @@ google-api-client = "2.7.2"
 nimbus-jose-jwt = "10.3"
 
 # Test
+testcontainers = "1.21.0"
+gatling = "3.15.0"
 kotest = "6.1.4"
 mockk = "1.14.9"
 springmockk = "5.0.1"
@@ -72,6 +74,16 @@ jjwt-jackson = { module = "io.jsonwebtoken:jjwt-jackson", version.ref = "jjwt" }
 google-api-client = { module = "com.google.api-client:google-api-client", version.ref = "google-api-client" }
 nimbus-jose-jwt = { module = "com.nimbusds:nimbus-jose-jwt", version.ref = "nimbus-jose-jwt" }
 
+# Test — Testcontainers
+testcontainers-bom = { module = "org.testcontainers:testcontainers-bom", version.ref = "testcontainers" }
+testcontainers-postgresql = { module = "org.testcontainers:postgresql" }
+testcontainers-junit-jupiter = { module = "org.testcontainers:junit-jupiter" }
+spring-boot-testcontainers = { module = "org.springframework.boot:spring-boot-testcontainers" }
+
+# Test — WebTestClient
+spring-boot-webtestclient = { module = "org.springframework.boot:spring-boot-webtestclient" }
+spring-webflux = { module = "org.springframework:spring-webflux" }
+
 # Test — Kotest BOM + 개별 모듈
 kotest-bom = { module = "io.kotest:kotest-bom", version.ref = "kotest" }
 kotest-runner-junit5 = { module = "io.kotest:kotest-runner-junit5" }
@@ -91,3 +103,4 @@ kotlin-kapt = { id = "org.jetbrains.kotlin.kapt", version.ref = "kotlin" }
 spring-boot = { id = "org.springframework.boot", version.ref = "spring-boot" }
 ktlint = { id = "org.jlleitschuh.gradle.ktlint", version.ref = "ktlint-plugin" }
 detekt = { id = "io.gitlab.arturbosch.detekt", version.ref = "detekt" }
+gatling = { id = "io.gatling.gradle", version.ref = "gatling" }
