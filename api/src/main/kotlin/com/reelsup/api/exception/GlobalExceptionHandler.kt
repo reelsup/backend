@@ -1,7 +1,7 @@
 package com.reelsup.api.exception
 
+import com.reelsup.common.exception.ErrorCode
 import io.github.oshai.kotlinlogging.KotlinLogging
-import org.springframework.http.HttpStatus
 import org.springframework.http.ProblemDetail
 import org.springframework.web.bind.annotation.ExceptionHandler
 import org.springframework.web.bind.annotation.RestControllerAdvice
@@ -17,13 +17,12 @@ class GlobalExceptionHandler : ResponseEntityExceptionHandler() {
     @ExceptionHandler(Exception::class)
     fun handleUnexpected(e: Exception): ProblemDetail {
         logger.error { "Unexpected error: ${e.message}\n${e.stackTraceToString()}" }
+        val errorCode = ErrorCode.INTERNAL_ERROR
         return ProblemDetail
-            .forStatusAndDetail(
-                HttpStatus.INTERNAL_SERVER_ERROR,
-                "서버 내부 오류가 발생했습니다",
-            ).apply {
-                title = "Internal Server Error"
-                setProperty("code", "C002")
+            .forStatusAndDetail(errorCode.httpStatus, errorCode.message)
+            .apply {
+                title = errorCode.title
+                setProperty("code", errorCode.code)
             }
     }
 }

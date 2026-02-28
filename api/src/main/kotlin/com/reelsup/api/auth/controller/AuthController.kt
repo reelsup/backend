@@ -3,6 +3,7 @@ package com.reelsup.api.auth.controller
 import com.reelsup.api.auth.dto.LoginRequest
 import com.reelsup.api.auth.dto.RefreshRequest
 import com.reelsup.api.auth.dto.TokenResponse
+import com.reelsup.api.auth.exception.AuthInvalidTokenException
 import com.reelsup.api.auth.facade.AuthFacade
 import jakarta.validation.Valid
 import org.springframework.http.ResponseEntity
@@ -29,7 +30,7 @@ class AuthController(
 
     @PostMapping("/logout")
     fun logout(authentication: Authentication): ResponseEntity<Void> {
-        val userId = authentication.principal.toString().toLong()
+        val userId = authentication.principal.toString().toLongOrNull() ?: throw AuthInvalidTokenException()
         authFacade.logout(userId)
         return ResponseEntity.noContent().build()
     }

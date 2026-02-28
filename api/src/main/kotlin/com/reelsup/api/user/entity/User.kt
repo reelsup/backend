@@ -14,12 +14,8 @@ import org.hibernate.annotations.SQLRestriction
 @Table(name = "users")
 @SQLRestriction("deleted_at IS NULL")
 class User(
-    @Enumerated(EnumType.STRING)
-    @Column(nullable = false, length = 20)
-    val provider: AuthProvider,
-    @Column(nullable = false)
-    val providerId: String,
-    @Column(nullable = false)
+    provider: AuthProvider,
+    providerId: String,
     var email: String,
     @Column(nullable = false, length = 100)
     var nickname: String,
@@ -28,4 +24,13 @@ class User(
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 10)
     var role: UserRole = UserRole.USER,
-) : BaseEntity()
+) : BaseEntity() {
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    var provider: AuthProvider = provider
+        private set
+
+    @Column(nullable = false)
+    var providerId: String = providerId
+        private set
+}

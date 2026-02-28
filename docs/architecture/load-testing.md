@@ -61,7 +61,6 @@ Read가 Write보다 2배 VU — 실제 트래픽 패턴 반영.
 | `baseUrl` | `http://localhost:8080` | 대상 서버 URL |
 | `users` | `10` | 가상 사용자 수 |
 | `rampDuration` | `10` | Ramp-up 시간 (초) |
-| `holdDuration` | `30` | 유지 시간 (초) |
 | `p95Threshold` | `500` | p95 임계값 (ms) |
 | `p99Threshold` | `1000` | p99 임계값 (ms) |
 | `successRate` | `99.0` | 최소 성공률 (%) |

@@ -16,10 +16,11 @@ import java.util.concurrent.atomic.AtomicInteger
 
 class UserSimulation : Simulation() {
 
+    private val runId = System.currentTimeMillis()
     private val counter = AtomicInteger(0)
 
     private val userIdFeeder = generateSequence {
-        mapOf("userId" to counter.incrementAndGet().toString())
+        mapOf("userId" to "${runId}-${counter.incrementAndGet()}")
     }.iterator()
 
     private val httpProtocol = http

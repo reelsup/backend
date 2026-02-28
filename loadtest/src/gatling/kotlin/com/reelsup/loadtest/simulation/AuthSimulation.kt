@@ -11,10 +11,11 @@ import java.util.concurrent.atomic.AtomicInteger
 
 class AuthSimulation : Simulation() {
 
+    private val runId = System.currentTimeMillis()
     private val counter = AtomicInteger(0)
 
     private val userIdFeeder = generateSequence {
-        mapOf("userId" to counter.incrementAndGet().toString())
+        mapOf("userId" to "${runId}-${counter.incrementAndGet()}")
     }.iterator()
 
     private val httpProtocol = http
