@@ -38,6 +38,7 @@ spring-boot-starter-actuator = { module = "org.springframework.boot:spring-boot-
 spring-boot-starter-security = { module = "org.springframework.boot:spring-boot-starter-security" }
 spring-boot-starter-data-redis = { module = "org.springframework.boot:spring-boot-starter-data-redis" }
 spring-boot-starter-test = { module = "org.springframework.boot:spring-boot-starter-test" }
+spring-boot-restclient-test = { module = "org.springframework.boot:spring-boot-restclient-test" }
 
 # Jackson 2 폴백 (SpringDoc swagger-core 호환)
 spring-boot-jackson2 = { module = "org.springframework.boot:spring-boot-jackson2" }

@@ -25,10 +25,10 @@ class GoogleIdTokenVerifierImpl(
 
     override fun supports(provider: AuthProvider): Boolean = provider == AuthProvider.GOOGLE
 
-    override fun verify(idToken: String): IdTokenPayload {
+    override fun verify(credential: String): IdTokenPayload {
         val googleIdToken =
             try {
-                verifier.verify(idToken)
+                verifier.verify(credential)
             } catch (e: GeneralSecurityException) {
                 logger.warn { "Google ID Token verification failed: ${e.message}" }
                 null

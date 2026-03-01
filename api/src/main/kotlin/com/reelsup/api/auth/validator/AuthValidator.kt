@@ -21,7 +21,7 @@ class AuthValidator(
         val verifier =
             idTokenVerifiers.find { it.supports(request.provider) }
                 ?: throw AuthUnsupportedProviderException(request.provider.name)
-        return verifier.verify(request.idToken)
+        return verifier.verify(request.credential)
     }
 
     fun validateRefresh(request: RefreshRequest): Long {

@@ -23,10 +23,12 @@ reelsup-backend/
 ├── api/           # REST API 서버 (Spring Boot)
 ├── batch/         # 배치 처리
 ├── common/        # 공유 도메인 (BaseEntity, ErrorCode 등)
+├── frontend/      # React Native 앱 (git submodule)
 ├── build-logic/   # Gradle Convention Plugins
 ├── docker/        # Dockerfile + compose.yml
 ├── docs/          # 아키텍처 · 계획 · 리서치 문서
-└── infra/         # Terraform + K8s (향후)
+├── infra/         # Terraform + K8s (향후)
+└── Makefile       # FE + BE 로컬 개발 실행
 ```
 
 ## Getting Started
@@ -35,6 +37,7 @@ reelsup-backend/
 
 - JDK 21+
 - Docker & Docker Compose
+- Node.js 18+ & pnpm 10+ (프론트엔드 개발 시)
 
 ### Setup
 
@@ -42,17 +45,27 @@ reelsup-backend/
 # 1. 시크릿 파일 생성 (최초 1회)
 echo "reelsup" > docker/secrets/db_password.txt
 
-# 2. PostgreSQL 실행
-cd docker && docker compose up -d && cd ..
+# 2. 프론트엔드 서브모듈 초기화 (최초 1회)
+git submodule update --init
 
 # 3. 빌드 + 테스트
 ./gradlew build
 
-# 4. API 서버 실행
-./gradlew :api:bootRun
+# 4. 터미널 2개에서 각각 실행
+make be    # 터미널 1: DB + Backend
+make fe    # 터미널 2: Frontend
 ```
 
-서버가 `http://localhost:8080`에서 실행됩니다.
+### Makefile 타겟
+
+| 명령 | 설명 |
+|------|------|
+| `make be` | DB + BE 실행 |
+| `make fe` | FE 실행 (pnpm install 자동) |
+| `make db` | DB만 실행 |
+| `make stop` | 전체 종료 |
+
+> **Windows**: `make`가 기본 설치되어 있지 않습니다. [GnuWin32](http://gnuwin32.sourceforge.net/packages/make.htm) 또는 `choco install make`로 설치하세요. macOS/Linux는 기본 내장입니다.
 
 ### API Documentation
 

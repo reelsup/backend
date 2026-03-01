@@ -5,5 +5,5 @@ import com.reelsup.common.enums.AuthProvider
 interface IdTokenVerifier {
     fun supports(provider: AuthProvider): Boolean
 
-    fun verify(idToken: String): IdTokenPayload
+    fun verify(credential: String): IdTokenPayload
 }

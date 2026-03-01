@@ -7,7 +7,7 @@ paths:
 # 데이터베이스 규칙
 
 ## 기술 스택
-- PostgreSQL 17 (로컬: Docker Compose, 포트 5433)
+- PostgreSQL 17 (로컬: Docker Compose, 포트 35432)
 - JPA (Hibernate) + Kotlin JDSL (타입 안전 쿼리)
 - 초기: `ddl-auto=update` (로컬) → 추후 Flyway 도입
 - 참고: 원본 QueryDSL(`com.querydsl`)은 사실상 유지보수 중단 상태 — Kotlin JDSL 우선 사용

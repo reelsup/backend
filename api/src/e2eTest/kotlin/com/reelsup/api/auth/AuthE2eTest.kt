@@ -13,12 +13,12 @@ class AuthE2eTest(
 ) : E2eTestSupport(webTestClient, databaseCleaner, {
 
         Given("MASTER provider로 로그인할 때") {
-            When("유효한 idToken으로 로그인하면") {
+            When("유효한 credential로 로그인하면") {
                 val response =
                     client()
                         .post()
                         .uri("/api/v1/auth/login")
-                        .bodyValue(mapOf("provider" to "MASTER", "idToken" to "test-user-1"))
+                        .bodyValue(mapOf("provider" to "MASTER", "credential" to "test-user-1"))
                         .exchange()
                         .expectStatus()
                         .isOk
@@ -38,7 +38,7 @@ class AuthE2eTest(
         Given("이미 로그인한 사용자가 재로그인할 때") {
             obtainTokens("same-user")
 
-            When("같은 idToken으로 다시 로그인하면") {
+            When("같은 credential로 다시 로그인하면") {
                 val secondTokens = obtainTokens("same-user")
 
                 Then("기존 사용자가 재사용되고 토큰이 발급된다") {

@@ -3,7 +3,7 @@
 ## 기술 스택
 - Kotlin + Spring Boot 4.0.x (Spring Framework 7)
 - JPA + Kotlin JDSL (타입 안전 쿼리) — 현재 빌드에는 QueryDSL 설정 존재, JDSL 마이그레이션 예정
-- PostgreSQL 17 (로컬: Docker Compose, 포트 5433)
+- PostgreSQL 17 (로컬: Docker Compose, 포트 35432)
 - Gradle (Kotlin DSL) + Version Catalog + Convention Plugins
 - JDK 21 (Gradle Toolchain)
 - Kotest 6.x (BehaviorSpec) + MockK
@@ -33,7 +33,7 @@
 # 최초 1회: 시크릿 파일 생성
 echo "reelsup" > docker/secrets/db_password.txt
 
-# DB 실행 (PostgreSQL 17, 포트 5433)
+# DB 실행 (PostgreSQL 35432, Redis 36379)
 cd docker && docker compose up -d && cd ..
 
 # 빌드 + 테스트
@@ -56,4 +56,4 @@ cd docker && docker compose down && cd ..
 - 테스트 실패: `./gradlew :api:test --tests "패키지.클래스"`
 - DB 관련: `docker compose -f docker/compose.yml logs postgres`
 - 테스트 시 DB 필요: `docker compose up -d` 필수 (Testcontainers 도입 전)
-- 포트 5432 충돌: 기본값 5433 사용 중 (`docker/.env.example` 참조)
+- 포트 충돌: PostgreSQL 35432, Redis 36379 사용 (`docker/.env.example` 참조)

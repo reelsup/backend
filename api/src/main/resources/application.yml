@@ -68,3 +68,7 @@ auth:
     client-id: ${GOOGLE_CLIENT_ID:}
   apple:
     client-id: ${APPLE_CLIENT_ID:}
+  instagram:
+    client-id: ${INSTAGRAM_CLIENT_ID:}
+    client-secret: ${instagram_client_secret:}
+    redirect-uri: ${INSTAGRAM_REDIRECT_URI:}

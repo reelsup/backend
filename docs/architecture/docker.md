@@ -87,7 +87,7 @@ services:
     secrets:
       - db_password
     ports:
-      - "127.0.0.1:${POSTGRES_PORT:-5433}:5432"           # 루프백만 바인딩
+      - "127.0.0.1:${POSTGRES_PORT:-35432}:5432"           # 루프백만 바인딩
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ... -d ..."]
       start_period: 10s                                    # 초기화 유예
@@ -99,7 +99,7 @@ services:
 |------|------|------|
 | PostgreSQL 버전 | **17-alpine** | 2024.09 GA, 신규 프로젝트 기준 최신 |
 | 비밀번호 전달 | **POSTGRES_PASSWORD_FILE** | Docker 공식 권장, 환경변수 노출 방지 |
-| 포트 바인딩 | **127.0.0.1:5433** | 루프백만 노출 (보안), 5432 포트 충돌 회피 |
+| 포트 바인딩 | **127.0.0.1:35432** | 루프백만 노출 (보안), 다른 프로젝트와 포트 충돌 회피 |
 | 헬스체크 | **pg_isready + start_period** | DB 초기화 유예 + DB명까지 확인 |
 
 ---
@@ -189,7 +189,7 @@ spring:
   config:
     import: "optional:configtree:/run/secrets/"  # Docker/K8s secrets 자동 읽기
   datasource:
-    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5433}/${POSTGRES_DB:reelsup_local}
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:35432}/${POSTGRES_DB:reelsup_local}
     username: ${POSTGRES_USER:reelsup}
     password: ${db_password:reelsup}             # configtree에서 주입, 없으면 기본값
 ```
@@ -235,7 +235,7 @@ cd docker && docker compose down
 ## 검증 결과
 
 - [x] `docker compose up -d` → PostgreSQL 17.9 healthy
-- [x] `./gradlew :api:bootRun` → DB 접속 성공 (5433 포트)
+- [x] `./gradlew :api:bootRun` → DB 접속 성공 (35432 포트)
 - [x] `./gradlew build` → 전체 빌드 + 테스트 통과
 - [x] Secret 파일 → configtree → Spring Boot 프로퍼티 매핑 정상
 - [x] `127.0.0.1` 바인딩으로 외부 노출 차단 확인

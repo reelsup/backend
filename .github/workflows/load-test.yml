@@ -32,7 +32,7 @@ jobs:
           POSTGRES_USER: reelsup
           POSTGRES_PASSWORD: reelsup
         ports:
-          - 5433:5432
+          - 35432:5432
         options: >-
           --health-cmd="pg_isready -U reelsup -d reelsup_local"
           --health-interval=10s
@@ -59,7 +59,7 @@ jobs:
         run: |
           ./gradlew :api:bootRun \
             -Dspring.profiles.active=local \
-            -Dspring.datasource.url=jdbc:postgresql://localhost:5433/reelsup_local \
+            -Dspring.datasource.url=jdbc:postgresql://localhost:35432/reelsup_local \
             -Dspring.datasource.username=reelsup \
             -Dspring.datasource.password=reelsup \
             &

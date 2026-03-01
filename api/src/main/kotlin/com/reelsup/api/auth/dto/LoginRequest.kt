@@ -8,5 +8,5 @@ data class LoginRequest(
     @field:NotNull
     val provider: AuthProvider,
     @field:NotBlank
-    val idToken: String,
+    val credential: String,
 )

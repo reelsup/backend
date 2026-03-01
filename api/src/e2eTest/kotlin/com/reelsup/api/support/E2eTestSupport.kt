@@ -32,7 +32,7 @@ abstract class E2eTestSupport(
             webTestClient
                 .post()
                 .uri("/api/v1/auth/login")
-                .bodyValue(mapOf("provider" to AuthProvider.MASTER.name, "idToken" to idToken))
+                .bodyValue(mapOf("provider" to AuthProvider.MASTER.name, "credential" to idToken))
                 .exchange()
                 .expectStatus()
                 .isOk

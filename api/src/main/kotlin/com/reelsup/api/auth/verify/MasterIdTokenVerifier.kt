@@ -9,9 +9,9 @@ import org.springframework.stereotype.Component
 class MasterIdTokenVerifier : IdTokenVerifier {
     override fun supports(provider: AuthProvider): Boolean = provider == AuthProvider.MASTER
 
-    override fun verify(idToken: String): IdTokenPayload =
+    override fun verify(credential: String): IdTokenPayload =
         IdTokenPayload(
-            subject = idToken,
+            subject = credential,
             email = "master@reelsup.local",
             name = "Master",
             picture = null,

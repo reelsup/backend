@@ -25,6 +25,7 @@ class AuthValidatorTest :
         every { masterVerifier.supports(AuthProvider.MASTER) } returns true
         every { masterVerifier.supports(AuthProvider.GOOGLE) } returns false
         every { masterVerifier.supports(AuthProvider.APPLE) } returns false
+        every { masterVerifier.supports(AuthProvider.INSTAGRAM) } returns false
 
         val authValidator =
             AuthValidator(
@@ -34,7 +35,7 @@ class AuthValidatorTest :
             )
 
         given("지원하는 Provider로 로그인 요청이 주어졌을 때") {
-            val request = LoginRequest(provider = AuthProvider.MASTER, idToken = "master-token")
+            val request = LoginRequest(provider = AuthProvider.MASTER, credential = "master-token")
             val payload =
                 IdTokenPayload(
                     subject = "master-test-id",
@@ -56,7 +57,7 @@ class AuthValidatorTest :
         }
 
         given("지원하지 않는 Provider로 로그인 요청이 주어졌을 때") {
-            val request = LoginRequest(provider = AuthProvider.GOOGLE, idToken = "google-token")
+            val request = LoginRequest(provider = AuthProvider.GOOGLE, credential = "google-token")
 
             `when`("로그인 검증 시") {
                 then("AuthUnsupportedProviderException이 발생한다") {

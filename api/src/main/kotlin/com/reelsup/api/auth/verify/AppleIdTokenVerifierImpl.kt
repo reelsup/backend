@@ -27,7 +27,7 @@ class AppleIdTokenVerifierImpl(
     private val jwtProcessor by lazy {
         val jwkSource =
             JWKSourceBuilder
-                .create<SecurityContext>(URI("https://appleid.apple.com/auth/keys").toURL())
+                .create<SecurityContext>(URI(APPLE_JWKS_URI).toURL())
                 .build()
 
         val keySelector = JWSVerificationKeySelector(JWSAlgorithm.RS256, jwkSource)
@@ -39,7 +39,7 @@ class AppleIdTokenVerifierImpl(
                 DefaultJWTClaimsVerifier(
                     JWTClaimsSet
                         .Builder()
-                        .issuer("https://appleid.apple.com")
+                        .issuer(APPLE_ISSUER)
                         .audience(clientId)
                         .build(),
                     setOf(JWTClaimNames.SUBJECT, JWTClaimNames.ISSUED_AT, JWTClaimNames.EXPIRATION_TIME),
@@ -49,10 +49,15 @@ class AppleIdTokenVerifierImpl(
 
     override fun supports(provider: AuthProvider): Boolean = provider == AuthProvider.APPLE
 
-    override fun verify(idToken: String): IdTokenPayload {
+    companion object {
+        private const val APPLE_ISSUER = "https://appleid.apple.com"
+        private const val APPLE_JWKS_URI = "$APPLE_ISSUER/auth/keys"
+    }
+
+    override fun verify(credential: String): IdTokenPayload {
         val claims =
             try {
-                jwtProcessor.process(idToken, null)
+                jwtProcessor.process(credential, null)
             } catch (e: BadJOSEException) {
                 logger.warn { "Apple ID Token verification failed: ${e.message}" }
                 throw AuthInvalidIdTokenException("APPLE")

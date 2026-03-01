@@ -7,22 +7,27 @@ import io.gatling.javaapi.http.HttpDsl.status
 
 object AuthAction {
 
+    private const val HTTP_OK = 200
+    private const val HTTP_NO_CONTENT = 204
+    private const val CONTENT_TYPE = "Content-Type"
+    private const val APPLICATION_JSON = "application/json"
+
     val login = http("Login")
         .post("/api/v1/auth/login")
-        .header("Content-Type", "application/json")
-        .body(StringBody("""{"provider":"MASTER","idToken":"master-test-token-#{userId}"}"""))
+        .header(CONTENT_TYPE, APPLICATION_JSON)
+        .body(StringBody("""{"provider":"MASTER","credential":"master-test-token-#{userId}"}"""))
         .check(
-            status().shouldBe(200),
+            status().shouldBe(HTTP_OK),
             jsonPath("$.accessToken").saveAs("accessToken"),
             jsonPath("$.refreshToken").saveAs("refreshToken"),
         )
 
     val refresh = http("Refresh Token")
         .post("/api/v1/auth/refresh")
-        .header("Content-Type", "application/json")
+        .header(CONTENT_TYPE, APPLICATION_JSON)
         .body(StringBody("""{"refreshToken":"#{refreshToken}"}"""))
         .check(
-            status().shouldBe(200),
+            status().shouldBe(HTTP_OK),
             jsonPath("$.accessToken").saveAs("accessToken"),
             jsonPath("$.refreshToken").saveAs("refreshToken"),
         )
@@ -30,5 +35,5 @@ object AuthAction {
     val logout = http("Logout")
         .post("/api/v1/auth/logout")
         .header("Authorization", "Bearer #{accessToken}")
-        .check(status().shouldBe(204))
+        .check(status().shouldBe(HTTP_NO_CONTENT))
 }

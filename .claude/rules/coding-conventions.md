@@ -118,9 +118,7 @@ private const val DEFAULT_PAGE_SIZE = 20
 ## 로깅
 
 ```kotlin
-private val log = LoggerFactory.getLogger(this::class.java)
-// 또는 companion object에서
-companion object {
-    private val log = LoggerFactory.getLogger(UserService::class.java)
-}
+import io.github.oshai.kotlinlogging.KotlinLogging
+
+private val logger = KotlinLogging.logger {}
 ```
