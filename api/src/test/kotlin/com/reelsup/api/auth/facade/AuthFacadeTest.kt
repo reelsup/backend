@@ -7,6 +7,7 @@ import com.reelsup.api.auth.exception.AuthInvalidTokenException
 import com.reelsup.api.auth.service.AuthService
 import com.reelsup.api.auth.validator.AuthValidator
 import com.reelsup.api.auth.verify.IdTokenPayload
+import com.reelsup.api.user.dto.CreateUserRequest
 import com.reelsup.api.user.service.UserService
 import com.reelsup.common.entity.User
 import com.reelsup.common.enums.AuthProvider
@@ -72,7 +73,16 @@ class AuthFacadeTest :
                     result.accessToken shouldBe "access"
                     result.refreshToken shouldBe "refresh"
                     result.expiresIn shouldBe 1800L
-                    verify { userService.createUser(any(), any()) }
+
+                    val requestSlot = slot<CreateUserRequest>()
+                    val roleSlot = slot<UserRole>()
+                    verify { userService.createUser(capture(requestSlot), capture(roleSlot)) }
+                    requestSlot.captured.provider shouldBe AuthProvider.GOOGLE
+                    requestSlot.captured.providerId shouldBe "google-sub-123"
+                    requestSlot.captured.email shouldBe "new@gmail.com"
+                    requestSlot.captured.nickname shouldBe "새유저"
+                    requestSlot.captured.profileImageUrl shouldBe "https://example.com/photo.jpg"
+                    roleSlot.captured shouldBe UserRole.USER
                     verify { authService.issueTokens(newUser) }
                 }
             }
@@ -111,6 +121,7 @@ class AuthFacadeTest :
                     result.accessToken shouldBe "access-2"
                     result.refreshToken shouldBe "refresh-2"
                     verify { authService.issueTokens(existingUser) }
+                    verify(exactly = 0) { userService.createUser(any(), any()) }
                 }
             }
         }
@@ -154,6 +165,46 @@ class AuthFacadeTest :
                     val roleSlot = slot<UserRole>()
                     verify { userService.createUser(any(), capture(roleSlot)) }
                     roleSlot.captured shouldBe UserRole.MASTER
+                }
+            }
+        }
+
+        given("email과 name이 없는 신규 사용자의 로그인 요청이 주어졌을 때") {
+            `when`("로그인하면") {
+                then("fallback 값으로 유저가 생성된다") {
+                    val request = LoginRequest(provider = AuthProvider.GOOGLE, credential = "id-token")
+                    val payload =
+                        IdTokenPayload(
+                            subject = "google-sub-456",
+                            email = null,
+                            name = null,
+                            picture = null,
+                        )
+                    val newUser =
+                        User(
+                            provider = AuthProvider.GOOGLE,
+                            providerId = "google-sub-456",
+                            email = "google-sub-456@google.user",
+                            nickname = "User-google-s",
+                            role = UserRole.USER,
+                        )
+                    val tokenResponse =
+                        TokenResponse(accessToken = "access", refreshToken = "refresh", expiresIn = 1800L)
+
+                    every { authValidator.validateLogin(request) } returns payload
+                    every {
+                        userService.findByProviderAndProviderId(AuthProvider.GOOGLE, "google-sub-456")
+                    } returns null
+                    every { userService.createUser(any(), any()) } returns newUser
+                    every { authService.issueTokens(newUser) } returns tokenResponse
+
+                    authFacade.login(request)
+
+                    val requestSlot = slot<CreateUserRequest>()
+                    verify { userService.createUser(capture(requestSlot), any()) }
+                    requestSlot.captured.email shouldBe "google-sub-456@google.user"
+                    requestSlot.captured.nickname shouldBe "User-google-s"
+                    requestSlot.captured.profileImageUrl shouldBe null
                 }
             }
         }
