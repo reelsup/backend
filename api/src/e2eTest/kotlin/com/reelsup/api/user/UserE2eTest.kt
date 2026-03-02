@@ -3,6 +3,7 @@ package com.reelsup.api.user
 import com.fasterxml.jackson.databind.ObjectMapper
 import com.reelsup.api.support.DatabaseCleaner
 import com.reelsup.api.support.E2eTestSupport
+import com.reelsup.api.support.TestDataHelper
 import com.reelsup.api.user.dto.CreateUserRequest
 import com.reelsup.api.user.dto.UpdateUserRequest
 import com.reelsup.common.enums.AuthProvider
@@ -14,7 +15,8 @@ class UserE2eTest(
     webTestClient: WebTestClient,
     databaseCleaner: DatabaseCleaner,
     objectMapper: ObjectMapper,
-) : E2eTestSupport(webTestClient, databaseCleaner, objectMapper, {
+    testDataHelper: TestDataHelper,
+) : E2eTestSupport(webTestClient, databaseCleaner, objectMapper, testDataHelper, {
 
         Given("인증된 사용자가 있을 때") {
 
@@ -201,6 +203,106 @@ class UserE2eTest(
                         .get("/api/v1/users/$createdId")
                         .expectStatus()
                         .isNotFound
+                }
+            }
+
+            When("존재하지 않는 사용자를 조회하면") {
+                Then("404와 U001 코드가 반환된다") {
+                    val ctx = authenticatedClient("notfound-lookup-user")
+
+                    val bytes =
+                        ctx
+                            .get("/api/v1/users/999999")
+                            .expectStatus()
+                            .isNotFound
+                            .expectBody()
+                            .returnResult()
+                            .responseBody
+
+                    parseJson(bytes).get("error").get("code").asText() shouldBe "U001"
+                }
+            }
+
+            When("동일한 provider와 providerId로 사용자를 중복 생성하면") {
+                Then("409와 U002 코드가 반환된다") {
+                    val ctx = authenticatedClient("duplicate-user")
+
+                    val request =
+                        CreateUserRequest(
+                            provider = AuthProvider.MASTER,
+                            providerId = "duplicate-provider-id",
+                            email = "first@reelsup.local",
+                            nickname = "FirstUser",
+                        )
+
+                    ctx
+                        .post("/api/v1/users", request)
+                        .expectStatus()
+                        .isCreated
+
+                    val duplicateRequest =
+                        CreateUserRequest(
+                            provider = AuthProvider.MASTER,
+                            providerId = "duplicate-provider-id",
+                            email = "second@reelsup.local",
+                            nickname = "SecondUser",
+                        )
+
+                    val bytes =
+                        ctx
+                            .post("/api/v1/users", duplicateRequest)
+                            .expectStatus()
+                            .isEqualTo(409)
+                            .expectBody()
+                            .returnResult()
+                            .responseBody
+
+                    parseJson(bytes).get("error").get("code").asText() shouldBe "U002"
+                }
+            }
+
+            When("사용자 프로필 이미지 URL을 수정하면") {
+                Then("변경된 프로필 이미지 URL이 반환된다") {
+                    val ctx = authenticatedClient("profile-image-user")
+
+                    val createdBytes =
+                        ctx
+                            .post(
+                                "/api/v1/users",
+                                CreateUserRequest(
+                                    provider = AuthProvider.MASTER,
+                                    providerId = "profile-image-target",
+                                    email = "profile@reelsup.local",
+                                    nickname = "ProfileUser",
+                                    profileImageUrl = null,
+                                ),
+                            ).expectStatus()
+                            .isCreated
+                            .expectBody()
+                            .returnResult()
+                            .responseBody
+
+                    val createdId = parseJson(createdBytes).get("data").get("id").asLong()
+                    parseJson(createdBytes).get("data").get("profileImageUrl").isNull shouldBe true
+
+                    val updateRequest =
+                        UpdateUserRequest(
+                            profileImageUrl = "https://cdn.reelsup.com/images/new-profile.jpg",
+                        )
+
+                    val bytes =
+                        ctx
+                            .patch("/api/v1/users/$createdId", updateRequest)
+                            .expectStatus()
+                            .isOk
+                            .expectBody()
+                            .returnResult()
+                            .responseBody
+
+                    val data = parseJson(bytes).get("data")
+                    data.get("id").asLong() shouldBe createdId
+                    data.get("profileImageUrl").asText() shouldBe "https://cdn.reelsup.com/images/new-profile.jpg"
+                    data.get("nickname").asText() shouldBe "ProfileUser"
                 }
             }
         }

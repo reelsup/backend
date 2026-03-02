@@ -158,6 +158,8 @@ class ContentFacade(
         val content = contentService.getContent(contentId)
         contentValidator.validateOwnership(content, userId)
         contentValidator.validateStatusTransition(content, "게시", ContentStatus.DRAFT, ContentStatus.FAILED)
+        val user = userService.getUser(userId)
+        contentValidator.validateInstagramConnected(user)
         val mediaList = mediaService.getMediaByContentId(contentId)
         if (mediaList.isNotEmpty()) {
             val allUploaded = mediaService.hasAllMediaUploaded(contentId)

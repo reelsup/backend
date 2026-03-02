@@ -3,6 +3,7 @@ package com.reelsup.api.auth
 import com.fasterxml.jackson.databind.ObjectMapper
 import com.reelsup.api.support.DatabaseCleaner
 import com.reelsup.api.support.E2eTestSupport
+import com.reelsup.api.support.TestDataHelper
 import io.kotest.matchers.string.shouldNotBeBlank
 import org.springframework.test.web.reactive.server.WebTestClient
 
@@ -10,7 +11,8 @@ class AuthE2eTest(
     webTestClient: WebTestClient,
     databaseCleaner: DatabaseCleaner,
     objectMapper: ObjectMapper,
-) : E2eTestSupport(webTestClient, databaseCleaner, objectMapper, {
+    testDataHelper: TestDataHelper,
+) : E2eTestSupport(webTestClient, databaseCleaner, objectMapper, testDataHelper, {
 
         Given("MASTER provider로 로그인할 때") {
             When("유효한 credential로 로그인하면") {

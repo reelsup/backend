@@ -6,6 +6,7 @@ import com.reelsup.api.content.entity.MediaType
 import com.reelsup.api.content.exception.ContentAccessDeniedException
 import com.reelsup.api.content.exception.ContentCaptionTooLongException
 import com.reelsup.api.content.exception.ContentFileSizeExceededException
+import com.reelsup.api.content.exception.ContentInstagramNotConnectedException
 import com.reelsup.api.content.exception.ContentInvalidStatusTransitionException
 import com.reelsup.api.content.exception.ContentScheduleTimeInvalidException
 import com.reelsup.api.user.entity.User
@@ -141,6 +142,30 @@ class ContentValidatorTest :
                 then("ContentScheduleTimeInvalidException이 발생한다") {
                     shouldThrow<ContentScheduleTimeInvalidException> {
                         validator.validateScheduleTime(LocalDateTime.now().minusHours(1))
+                    }
+                }
+            }
+        }
+
+        given("인스타그램 연결 검증 시") {
+            val user = mockk<User>()
+
+            `when`("연결된 상태이면") {
+                every { user.instagramConnected } returns true
+
+                then("예외가 발생하지 않는다") {
+                    shouldNotThrow<ContentInstagramNotConnectedException> {
+                        validator.validateInstagramConnected(user)
+                    }
+                }
+            }
+
+            `when`("미연결 상태이면") {
+                every { user.instagramConnected } returns false
+
+                then("ContentInstagramNotConnectedException이 발생한다") {
+                    shouldThrow<ContentInstagramNotConnectedException> {
+                        validator.validateInstagramConnected(user)
                     }
                 }
             }

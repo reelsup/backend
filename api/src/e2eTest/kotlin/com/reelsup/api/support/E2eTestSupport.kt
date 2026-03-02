@@ -19,6 +19,7 @@ abstract class E2eTestSupport(
     private val webTestClient: WebTestClient,
     private val databaseCleaner: DatabaseCleaner,
     private val objectMapper: ObjectMapper,
+    private val testDataHelper: TestDataHelper,
     body: E2eTestSupport.() -> Unit = {},
 ) : BehaviorSpec({}) {
     init {
@@ -58,8 +59,11 @@ abstract class E2eTestSupport(
 
     fun authenticatedClient(idToken: String = "e2e-test-user"): AuthenticatedContext {
         val tokenInfo = obtainTokens(idToken)
+        testDataHelper.connectAllUsersInstagram()
         return AuthenticatedContext(webTestClient, tokenInfo)
     }
+
+    fun testDataHelper(): TestDataHelper = testDataHelper
 
     data class TokenInfo(
         val accessToken: String,

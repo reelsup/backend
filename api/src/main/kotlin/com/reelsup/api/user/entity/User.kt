@@ -34,4 +34,7 @@ class User(
     @Column(nullable = false)
     var providerId: String = providerId
         private set
+
+    @Column(nullable = false)
+    var instagramConnected: Boolean = false
 }

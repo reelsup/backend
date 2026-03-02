@@ -6,9 +6,11 @@ import com.reelsup.api.content.entity.MediaType
 import com.reelsup.api.content.exception.ContentAccessDeniedException
 import com.reelsup.api.content.exception.ContentCaptionTooLongException
 import com.reelsup.api.content.exception.ContentFileSizeExceededException
+import com.reelsup.api.content.exception.ContentInstagramNotConnectedException
 import com.reelsup.api.content.exception.ContentInvalidStatusTransitionException
 import com.reelsup.api.content.exception.ContentScheduleTimeInvalidException
 import com.reelsup.api.content.exception.MediaNotUploadedException
+import com.reelsup.api.user.entity.User
 import org.springframework.stereotype.Component
 import java.time.LocalDateTime
 
@@ -71,6 +73,12 @@ class ContentValidator {
     ) {
         if (!allUploaded) {
             throw MediaNotUploadedException(contentId)
+        }
+    }
+
+    fun validateInstagramConnected(user: User) {
+        if (!user.instagramConnected) {
+            throw ContentInstagramNotConnectedException()
         }
     }
 

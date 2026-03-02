@@ -85,8 +85,10 @@ class ContentFacadeTest :
             every { content.id } returns 100L
             every { content.user } returns user
             every { user.id } returns 1L
+            every { user.instagramConnected } returns true
             every { content.status } returns ContentStatus.DRAFT
             every { contentService.getContent(100L) } returns content
+            every { userService.getUser(1L) } returns user
             every { mediaService.getMediaByContentId(100L) } returns emptyList()
             every { contentService.publishContent(content) } returns true
 
@@ -103,6 +105,7 @@ class ContentFacadeTest :
                             ContentStatus.FAILED,
                         )
                     }
+                    verify { contentValidator.validateInstagramConnected(user) }
                     verify { contentService.publishContent(content) }
                     verify { eventPublisher.publishEvent(any<com.reelsup.api.content.event.ContentPublishEvent>()) }
                 }
