@@ -1,11 +1,11 @@
 package com.reelsup.api.content.service
 
-import com.reelsup.api.content.entity.Content
-import com.reelsup.api.content.entity.ContentStatus
 import com.reelsup.api.content.exception.ContentNotFoundException
 import com.reelsup.api.content.repository.ContentRepository
-import com.reelsup.api.user.entity.User
+import com.reelsup.common.entity.Content
+import com.reelsup.common.entity.User
 import com.reelsup.common.enums.AuthProvider
+import com.reelsup.common.enums.ContentStatus
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.BehaviorSpec
 import io.kotest.matchers.shouldBe
@@ -189,7 +189,7 @@ class ContentServiceTest :
                     contentRepository.updateStatusIfAllowed(
                         any(),
                         ContentStatus.PUBLISHING,
-                        listOf(ContentStatus.DRAFT, ContentStatus.FAILED),
+                        listOf(ContentStatus.DRAFT, ContentStatus.FAILED, ContentStatus.SCHEDULED),
                     )
                 } returns 1
 
@@ -207,7 +207,7 @@ class ContentServiceTest :
                     contentRepository.updateStatusIfAllowed(
                         any(),
                         ContentStatus.PUBLISHING,
-                        listOf(ContentStatus.DRAFT, ContentStatus.FAILED),
+                        listOf(ContentStatus.DRAFT, ContentStatus.FAILED, ContentStatus.SCHEDULED),
                     )
                 } returns 0
 

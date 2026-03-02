@@ -1,6 +1,6 @@
 package com.reelsup.api.user.dto
 
-import com.reelsup.api.user.entity.User
+import com.reelsup.common.entity.User
 import com.reelsup.common.enums.AuthProvider
 import com.reelsup.common.enums.UserRole
 import java.time.LocalDateTime

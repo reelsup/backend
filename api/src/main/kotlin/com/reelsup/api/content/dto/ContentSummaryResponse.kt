@@ -1,8 +1,8 @@
 package com.reelsup.api.content.dto
 
-import com.reelsup.api.content.entity.Content
-import com.reelsup.api.content.entity.ContentStatus
-import com.reelsup.api.content.entity.MediaType
+import com.reelsup.common.entity.Content
+import com.reelsup.common.enums.ContentStatus
+import com.reelsup.common.enums.MediaType
 import java.time.LocalDateTime
 
 data class ContentSummaryResponse(

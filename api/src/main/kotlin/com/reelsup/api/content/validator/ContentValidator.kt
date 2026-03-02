@@ -1,8 +1,5 @@
 package com.reelsup.api.content.validator
 
-import com.reelsup.api.content.entity.Content
-import com.reelsup.api.content.entity.ContentStatus
-import com.reelsup.api.content.entity.MediaType
 import com.reelsup.api.content.exception.ContentAccessDeniedException
 import com.reelsup.api.content.exception.ContentCaptionTooLongException
 import com.reelsup.api.content.exception.ContentFileSizeExceededException
@@ -10,7 +7,10 @@ import com.reelsup.api.content.exception.ContentInstagramNotConnectedException
 import com.reelsup.api.content.exception.ContentInvalidStatusTransitionException
 import com.reelsup.api.content.exception.ContentScheduleTimeInvalidException
 import com.reelsup.api.content.exception.MediaNotUploadedException
-import com.reelsup.api.user.entity.User
+import com.reelsup.common.entity.Content
+import com.reelsup.common.entity.User
+import com.reelsup.common.enums.ContentStatus
+import com.reelsup.common.enums.MediaType
 import org.springframework.stereotype.Component
 import java.time.LocalDateTime
 

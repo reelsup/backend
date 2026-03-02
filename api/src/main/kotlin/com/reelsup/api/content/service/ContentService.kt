@@ -1,11 +1,11 @@
 package com.reelsup.api.content.service
 
-import com.reelsup.api.content.entity.Content
-import com.reelsup.api.content.entity.ContentStatus
 import com.reelsup.api.content.exception.ContentNotFoundException
 import com.reelsup.api.content.repository.ContentRepository
 import com.reelsup.api.content.repository.ContentStatusCountProjection
-import com.reelsup.api.user.entity.User
+import com.reelsup.common.entity.Content
+import com.reelsup.common.entity.User
+import com.reelsup.common.enums.ContentStatus
 import io.github.oshai.kotlinlogging.KotlinLogging
 import org.springframework.data.domain.Page
 import org.springframework.data.domain.Pageable
@@ -71,7 +71,7 @@ class ContentService(
             contentRepository.updateStatusIfAllowed(
                 id = content.id,
                 newStatus = ContentStatus.PUBLISHING,
-                allowedStatuses = listOf(ContentStatus.DRAFT, ContentStatus.FAILED),
+                allowedStatuses = listOf(ContentStatus.DRAFT, ContentStatus.FAILED, ContentStatus.SCHEDULED),
             )
         if (updated > 0) {
             content.status = ContentStatus.PUBLISHING

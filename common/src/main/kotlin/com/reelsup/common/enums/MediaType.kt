@@ -1,4 +1,4 @@
-package com.reelsup.api.content.entity
+package com.reelsup.common.enums
 
 enum class MediaType(
     val priority: Int,

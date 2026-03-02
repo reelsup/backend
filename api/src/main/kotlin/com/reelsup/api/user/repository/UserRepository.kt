@@ -1,6 +1,6 @@
 package com.reelsup.api.user.repository
 
-import com.reelsup.api.user.entity.User
+import com.reelsup.common.entity.User
 import com.reelsup.common.enums.AuthProvider
 import org.springframework.data.jpa.repository.JpaRepository
 

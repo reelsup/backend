@@ -2,9 +2,9 @@ package com.reelsup.api.user.facade
 
 import com.reelsup.api.user.dto.CreateUserRequest
 import com.reelsup.api.user.dto.UpdateUserRequest
-import com.reelsup.api.user.entity.User
 import com.reelsup.api.user.service.UserService
 import com.reelsup.api.user.validator.UserValidator
+import com.reelsup.common.entity.User
 import com.reelsup.common.enums.AuthProvider
 import com.reelsup.common.enums.UserRole
 import io.kotest.core.spec.style.BehaviorSpec

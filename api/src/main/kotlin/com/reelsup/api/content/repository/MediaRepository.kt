@@ -1,8 +1,8 @@
 package com.reelsup.api.content.repository
 
-import com.reelsup.api.content.entity.Media
-import com.reelsup.api.content.entity.MediaStatus
-import com.reelsup.api.content.entity.MediaType
+import com.reelsup.common.entity.Media
+import com.reelsup.common.enums.MediaStatus
+import com.reelsup.common.enums.MediaType
 import org.springframework.data.jpa.repository.JpaRepository
 
 interface MediaRepository : JpaRepository<Media, Long> {

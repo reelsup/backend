@@ -42,4 +42,7 @@ enum class ErrorCode(
     CONTENT_CAPTION_TOO_LONG("CT008", "Caption Too Long", "캡션은 2,200자를 초과할 수 없습니다", HttpStatus.BAD_REQUEST),
     MEDIA_NOT_FOUND("CT009", "Media Not Found", "미디어를 찾을 수 없습니다", HttpStatus.NOT_FOUND),
     MEDIA_NOT_UPLOADED("CT010", "Media Not Uploaded", "업로드가 완료되지 않은 미디어가 있습니다", HttpStatus.BAD_REQUEST),
+
+    // AI
+    AI_ANALYSIS_FAILED("AI001", "AI Analysis Failed", "AI 분석에 실패했습니다", HttpStatus.BAD_GATEWAY),
 }

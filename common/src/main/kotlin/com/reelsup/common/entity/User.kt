@@ -1,6 +1,5 @@
-package com.reelsup.api.user.entity
+package com.reelsup.common.entity
 
-import com.reelsup.common.entity.BaseEntity
 import com.reelsup.common.enums.AuthProvider
 import com.reelsup.common.enums.UserRole
 import jakarta.persistence.Column

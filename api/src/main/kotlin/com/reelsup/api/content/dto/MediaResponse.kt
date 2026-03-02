@@ -1,8 +1,8 @@
 package com.reelsup.api.content.dto
 
-import com.reelsup.api.content.entity.Media
-import com.reelsup.api.content.entity.MediaStatus
-import com.reelsup.api.content.entity.MediaType
+import com.reelsup.common.entity.Media
+import com.reelsup.common.enums.MediaStatus
+import com.reelsup.common.enums.MediaType
 
 data class MediaResponse(
     val id: Long,

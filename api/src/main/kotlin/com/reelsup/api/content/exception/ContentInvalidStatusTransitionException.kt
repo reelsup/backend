@@ -1,6 +1,6 @@
 package com.reelsup.api.content.exception
 
-import com.reelsup.api.content.entity.ContentStatus
+import com.reelsup.common.enums.ContentStatus
 import com.reelsup.common.exception.BusinessException
 import com.reelsup.common.exception.ErrorCode
 

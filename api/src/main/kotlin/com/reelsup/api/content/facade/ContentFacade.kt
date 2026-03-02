@@ -10,17 +10,19 @@ import com.reelsup.api.content.dto.PresignedUrlResponse
 import com.reelsup.api.content.dto.QuickStats
 import com.reelsup.api.content.dto.ScheduleContentRequest
 import com.reelsup.api.content.dto.UpdateContentRequest
-import com.reelsup.api.content.entity.ContentStatus
-import com.reelsup.api.content.entity.Media
-import com.reelsup.api.content.entity.MediaType
 import com.reelsup.api.content.event.ContentPublishEvent
 import com.reelsup.api.content.exception.ContentInvalidStatusTransitionException
 import com.reelsup.api.content.service.ContentService
 import com.reelsup.api.content.service.MediaService
+import com.reelsup.api.content.service.PublishLogService
 import com.reelsup.api.content.service.publish.InstagramPublishService
 import com.reelsup.api.content.validator.ContentValidator
 import com.reelsup.api.user.service.UserService
 import com.reelsup.common.dto.PaginatedResult
+import com.reelsup.common.entity.Media
+import com.reelsup.common.enums.ContentStatus
+import com.reelsup.common.enums.MediaType
+import com.reelsup.common.enums.PublishAction
 import io.github.oshai.kotlinlogging.KotlinLogging
 import org.springframework.context.ApplicationEventPublisher
 import org.springframework.data.domain.Pageable
@@ -30,7 +32,7 @@ import org.springframework.transaction.annotation.Transactional
 private val logger = KotlinLogging.logger {}
 
 @Component
-@Suppress("TooManyFunctions")
+@Suppress("TooManyFunctions", "LongParameterList")
 class ContentFacade(
     private val contentValidator: ContentValidator,
     private val contentService: ContentService,
@@ -38,6 +40,7 @@ class ContentFacade(
     private val userService: UserService,
     private val eventPublisher: ApplicationEventPublisher,
     private val instagramPublishService: InstagramPublishService,
+    private val publishLogService: PublishLogService,
 ) {
     @Transactional
     fun createContent(
@@ -165,11 +168,13 @@ class ContentFacade(
             val allUploaded = mediaService.hasAllMediaUploaded(contentId)
             contentValidator.validateMediaUploaded(allUploaded, contentId)
         }
+        val originalStatus = content.status
         val published = contentService.publishContent(content)
         if (!published) {
             throw ContentInvalidStatusTransitionException(content.status, "게시")
         }
-        eventPublisher.publishEvent(ContentPublishEvent(contentId))
+        val action = if (originalStatus == ContentStatus.FAILED) PublishAction.RETRY else PublishAction.PUBLISH
+        eventPublisher.publishEvent(ContentPublishEvent(contentId, action))
         val media = mediaList.map { MediaResponse.from(it) }
         return ContentResponse.from(content, media)
     }
@@ -213,18 +218,51 @@ class ContentFacade(
         media.firstOrNull { it.type == MediaType.VIDEO }?.type
             ?: media.firstOrNull()?.type
 
-    fun executePublish(contentId: Long) {
+    fun executePublish(
+        contentId: Long,
+        action: PublishAction = PublishAction.PUBLISH,
+    ) {
         try {
             val content = contentService.getContent(contentId)
             val mediaUrls = mediaService.getMediaByContentId(contentId).map { it.url }
             val result = instagramPublishService.publish(contentId, mediaUrls, content.caption)
             contentService.completePublish(contentId, result.instagramMediaId)
+            tryLogPublishSuccess(contentId, action, result.instagramMediaId)
             logger.info { "Content published successfully: $contentId" }
         } catch (
             @Suppress("TooGenericExceptionCaught") e: Exception,
         ) {
             logger.error(e) { "Content publish failed: $contentId" }
+            tryLogPublishFailure(contentId, action, e.message ?: "Unknown error")
             tryFailPublish(contentId, e.message ?: "Unknown error")
+        }
+    }
+
+    private fun tryLogPublishSuccess(
+        contentId: Long,
+        action: PublishAction,
+        instagramMediaId: String,
+    ) {
+        try {
+            publishLogService.logSuccess(contentId, action, instagramMediaId)
+        } catch (
+            @Suppress("TooGenericExceptionCaught") e: Exception,
+        ) {
+            logger.error(e) { "Failed to log publish success: contentId=$contentId" }
+        }
+    }
+
+    private fun tryLogPublishFailure(
+        contentId: Long,
+        action: PublishAction,
+        reason: String,
+    ) {
+        try {
+            publishLogService.logFailure(contentId, action, reason)
+        } catch (
+            @Suppress("TooGenericExceptionCaught") e: Exception,
+        ) {
+            logger.error(e) { "Failed to log publish failure: contentId=$contentId" }
         }
     }
 

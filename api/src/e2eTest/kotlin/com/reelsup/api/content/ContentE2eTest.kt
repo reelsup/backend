@@ -5,10 +5,10 @@ import com.reelsup.api.content.dto.CreateContentRequest
 import com.reelsup.api.content.dto.CreateMediaRequest
 import com.reelsup.api.content.dto.ScheduleContentRequest
 import com.reelsup.api.content.dto.UpdateContentRequest
-import com.reelsup.api.content.entity.MediaType
 import com.reelsup.api.support.DatabaseCleaner
 import com.reelsup.api.support.E2eTestSupport
 import com.reelsup.api.support.TestDataHelper
+import com.reelsup.common.enums.MediaType
 import io.kotest.assertions.nondeterministic.eventually
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
@@ -471,6 +471,48 @@ class ContentE2eTest(
                             .responseBody
 
                     parseJson(bytes).get("error").get("code").asText() shouldBe "CT010"
+                }
+            }
+
+            When("콘텐츠에 AI 분석을 요청하면") {
+                Then("Mock AI 분석 결과가 반환된다") {
+                    val ctx = authenticatedClient()
+
+                    // 1. 콘텐츠 생성
+                    val createBytes =
+                        ctx
+                            .post("/api/v1/contents", mapOf("caption" to "AI 분석 테스트"))
+                            .expectStatus()
+                            .isCreated
+                            .expectBody()
+                            .returnResult()
+                            .responseBody
+                    val contentId = parseJson(createBytes).get("data").get("id").asLong()
+
+                    // 2. AI 분석 요청
+                    val bytes =
+                        ctx
+                            .post("/api/v1/contents/$contentId/ai-analysis")
+                            .expectStatus()
+                            .isOk
+                            .expectBody()
+                            .returnResult()
+                            .responseBody
+                    val data = parseJson(bytes).get("data")
+                    data.get("suggestedCaptions").size() shouldBe 3
+                    data.get("suggestedHashtags").size() shouldBe 5
+                    data.get("suggestedHashtags").get(0).asText() shouldBe "#reelsup"
+                }
+            }
+
+            When("존재하지 않는 콘텐츠에 AI 분석을 요청하면") {
+                Then("404 Not Found가 반환된다") {
+                    val ctx = authenticatedClient()
+
+                    ctx
+                        .post("/api/v1/contents/999999/ai-analysis")
+                        .expectStatus()
+                        .isNotFound
                 }
             }
         }

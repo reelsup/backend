@@ -16,7 +16,7 @@ class ContentPublishEventListener(
     @Async("publishExecutor")
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     fun handlePublish(event: ContentPublishEvent) {
-        logger.info { "Publishing content: ${event.contentId}" }
-        contentFacade.executePublish(event.contentId)
+        logger.info { "Publishing content: ${event.contentId}, action: ${event.action}" }
+        contentFacade.executePublish(event.contentId, event.action)
     }
 }

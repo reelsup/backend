@@ -1,7 +1,6 @@
-package com.reelsup.api.content.entity
+package com.reelsup.common.entity
 
-import com.reelsup.api.user.entity.User
-import com.reelsup.common.entity.BaseEntity
+import com.reelsup.common.enums.ContentStatus
 import jakarta.persistence.Column
 import jakarta.persistence.Entity
 import jakarta.persistence.EnumType

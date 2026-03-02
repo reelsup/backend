@@ -6,8 +6,8 @@ import com.reelsup.api.auth.jwt.JwtProperties
 import com.reelsup.api.auth.jwt.JwtTokenProvider
 import com.reelsup.api.auth.repository.RefreshTokenRepository
 import com.reelsup.api.auth.verify.IdTokenPayload
-import com.reelsup.api.user.entity.User
 import com.reelsup.api.user.repository.UserRepository
+import com.reelsup.common.entity.User
 import com.reelsup.common.enums.AuthProvider
 import com.reelsup.common.enums.UserRole
 import io.github.oshai.kotlinlogging.KotlinLogging

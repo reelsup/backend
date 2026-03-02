@@ -8,9 +8,9 @@ import com.reelsup.api.content.dto.MediaResponse
 import com.reelsup.api.content.dto.PresignedUrlResponse
 import com.reelsup.api.content.dto.ScheduleContentRequest
 import com.reelsup.api.content.dto.UpdateContentRequest
-import com.reelsup.api.content.entity.ContentStatus
 import com.reelsup.api.content.facade.ContentFacade
 import com.reelsup.common.dto.PaginatedResult
+import com.reelsup.common.enums.ContentStatus
 import jakarta.validation.Valid
 import org.springdoc.core.annotations.ParameterObject
 import org.springframework.data.domain.Pageable

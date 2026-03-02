@@ -1,6 +1,6 @@
 package com.reelsup.api.content.dto
 
-import com.reelsup.api.content.entity.MediaType
+import com.reelsup.common.enums.MediaType
 import jakarta.validation.constraints.NotBlank
 import jakarta.validation.constraints.NotNull
 import jakarta.validation.constraints.Positive

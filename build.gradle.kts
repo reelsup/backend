@@ -7,4 +7,10 @@ plugins {
     alias(libs.plugins.ktlint) apply false
     alias(libs.plugins.detekt) apply false
     alias(libs.plugins.gatling) apply false
+    alias(libs.plugins.kover)
+}
+
+dependencies {
+    kover(project(":api"))
+    kover(project(":common"))
 }

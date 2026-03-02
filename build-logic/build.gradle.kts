@@ -14,4 +14,5 @@ dependencies {
     implementation(libs.plugins.spring.boot.get().let { "${it.pluginId}:${it.pluginId}.gradle.plugin:${it.version}" })
     implementation(libs.plugins.ktlint.get().let { "${it.pluginId}:${it.pluginId}.gradle.plugin:${it.version}" })
     implementation(libs.plugins.detekt.get().let { "${it.pluginId}:${it.pluginId}.gradle.plugin:${it.version}" })
+    implementation(libs.plugins.kover.get().let { "${it.pluginId}:${it.pluginId}.gradle.plugin:${it.version}" })
 }

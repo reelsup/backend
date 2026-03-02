@@ -4,6 +4,7 @@ plugins {
     kotlin("jvm")
     id("org.jlleitschuh.gradle.ktlint")
     id("io.gitlab.arturbosch.detekt")
+    id("org.jetbrains.kotlinx.kover")
 }
 
 val libs = the<LibrariesForLibs>()
@@ -19,6 +20,28 @@ dependencies {
     testImplementation(libs.kotest.assertions.core)
     testImplementation(libs.kotest.property)
     testImplementation(libs.mockk)
+}
+
+kover {
+    reports {
+        filters {
+            excludes {
+                // Entity, DTO, Config 등 커버리지 측정 불필요한 클래스 제외
+                classes(
+                    "*.entity.*",
+                    "*.dto.*",
+                    "*.config.*",
+                    "*.exception.*",
+                    "*Application*",
+                )
+                // Spring 생성 클래스 제외
+                annotatedBy(
+                    "org.springframework.context.annotation.Configuration",
+                    "org.springframework.boot.autoconfigure.SpringBootApplication",
+                )
+            }
+        }
+    }
 }
 
 tasks.withType<Test> {

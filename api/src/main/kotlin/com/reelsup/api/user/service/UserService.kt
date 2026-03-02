@@ -2,9 +2,9 @@ package com.reelsup.api.user.service
 
 import com.reelsup.api.user.dto.CreateUserRequest
 import com.reelsup.api.user.dto.UpdateUserRequest
-import com.reelsup.api.user.entity.User
 import com.reelsup.api.user.exception.UserNotFoundException
 import com.reelsup.api.user.repository.UserRepository
+import com.reelsup.common.entity.User
 import io.github.oshai.kotlinlogging.KotlinLogging
 import org.springframework.data.domain.Page
 import org.springframework.data.domain.Pageable

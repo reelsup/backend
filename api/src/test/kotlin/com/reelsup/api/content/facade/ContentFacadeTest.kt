@@ -2,13 +2,16 @@ package com.reelsup.api.content.facade
 
 import com.reelsup.api.content.dto.CreateContentRequest
 import com.reelsup.api.content.dto.ScheduleContentRequest
-import com.reelsup.api.content.entity.Content
-import com.reelsup.api.content.entity.ContentStatus
 import com.reelsup.api.content.service.ContentService
 import com.reelsup.api.content.service.MediaService
+import com.reelsup.api.content.service.PublishLogService
+import com.reelsup.api.content.service.publish.PublishResult
 import com.reelsup.api.content.validator.ContentValidator
-import com.reelsup.api.user.entity.User
 import com.reelsup.api.user.service.UserService
+import com.reelsup.common.entity.Content
+import com.reelsup.common.entity.User
+import com.reelsup.common.enums.ContentStatus
+import com.reelsup.common.enums.PublishAction
 import io.kotest.core.spec.style.BehaviorSpec
 import io.kotest.matchers.shouldBe
 import io.mockk.every
@@ -26,6 +29,7 @@ class ContentFacadeTest :
         val eventPublisher = mockk<org.springframework.context.ApplicationEventPublisher>(relaxed = true)
         val instagramPublishService =
             mockk<com.reelsup.api.content.service.publish.InstagramPublishService>(relaxed = true)
+        val publishLogService = mockk<PublishLogService>(relaxed = true)
         val contentFacade =
             ContentFacade(
                 contentValidator,
@@ -34,6 +38,7 @@ class ContentFacadeTest :
                 userService,
                 eventPublisher,
                 instagramPublishService,
+                publishLogService,
             )
 
         val user = mockk<User>(relaxed = true)
@@ -148,6 +153,39 @@ class ContentFacadeTest :
                     verify { contentValidator.validateOwnership(content, 1L) }
                     verify { contentValidator.validateNotPublishing(content) }
                     verify { contentService.deleteContent(content) }
+                }
+            }
+        }
+
+        given("비동기 게시 실행 시") {
+            every { content.id } returns 100L
+            every { content.caption } returns "게시 테스트"
+            every { contentService.getContent(100L) } returns content
+            every { mediaService.getMediaByContentId(100L) } returns emptyList()
+
+            `when`("Instagram 게시가 성공하면") {
+                every {
+                    instagramPublishService.publish(100L, emptyList(), "게시 테스트")
+                } returns PublishResult("ig-media-100")
+
+                contentFacade.executePublish(100L)
+
+                then("게시 완료 처리되고 성공 로그가 기록된다") {
+                    verify { contentService.completePublish(100L, "ig-media-100") }
+                    verify { publishLogService.logSuccess(100L, PublishAction.PUBLISH, "ig-media-100") }
+                }
+            }
+
+            `when`("Instagram 게시에 실패하면") {
+                every {
+                    instagramPublishService.publish(100L, emptyList(), "게시 테스트")
+                } throws RuntimeException("API error")
+
+                contentFacade.executePublish(100L)
+
+                then("실패 처리되고 실패 로그가 기록된다") {
+                    verify { publishLogService.logFailure(100L, PublishAction.PUBLISH, "API error") }
+                    verify { contentService.failPublish(100L, "API error") }
                 }
             }
         }

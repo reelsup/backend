@@ -1,12 +1,12 @@
 package com.reelsup.api.content.service
 
-import com.reelsup.api.content.entity.Content
-import com.reelsup.api.content.entity.Media
-import com.reelsup.api.content.entity.MediaStatus
-import com.reelsup.api.content.entity.MediaType
 import com.reelsup.api.content.exception.MediaNotFoundException
 import com.reelsup.api.content.repository.MediaRepository
 import com.reelsup.api.content.service.storage.StorageService
+import com.reelsup.common.entity.Content
+import com.reelsup.common.entity.Media
+import com.reelsup.common.enums.MediaStatus
+import com.reelsup.common.enums.MediaType
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.BehaviorSpec
 import io.kotest.matchers.nulls.shouldBeNull
