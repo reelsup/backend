@@ -8,7 +8,6 @@ import com.reelsup.api.auth.jwt.JwtTokenProvider
 import com.reelsup.api.auth.repository.RefreshTokenRepository
 import com.reelsup.api.auth.verify.IdTokenPayload
 import com.reelsup.api.auth.verify.IdTokenVerifier
-import org.springframework.security.core.Authentication
 import org.springframework.stereotype.Component
 
 @Component
@@ -34,8 +33,4 @@ class AuthValidator(
 
         return userId
     }
-
-    fun validateLogout(authentication: Authentication): Long =
-        authentication.principal.toString().toLongOrNull()
-            ?: throw AuthInvalidTokenException()
 }

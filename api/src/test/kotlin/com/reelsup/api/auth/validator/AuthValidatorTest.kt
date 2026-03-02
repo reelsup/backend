@@ -14,7 +14,6 @@ import io.kotest.core.spec.style.BehaviorSpec
 import io.kotest.matchers.shouldBe
 import io.mockk.every
 import io.mockk.mockk
-import org.springframework.security.core.Authentication
 
 class AuthValidatorTest :
     BehaviorSpec({
@@ -93,32 +92,6 @@ class AuthValidatorTest :
                 then("AuthInvalidTokenException이 발생한다") {
                     shouldThrow<AuthInvalidTokenException> {
                         authValidator.validateRefresh(request)
-                    }
-                }
-            }
-        }
-
-        given("유효한 principal을 가진 Authentication이 주어졌을 때") {
-            val authentication = mockk<Authentication>()
-            every { authentication.principal } returns "1"
-
-            `when`("logout 검증 시") {
-                val result = authValidator.validateLogout(authentication)
-
-                then("userId가 반환된다") {
-                    result shouldBe 1L
-                }
-            }
-        }
-
-        given("Long으로 변환할 수 없는 principal을 가진 Authentication이 주어졌을 때") {
-            val authentication = mockk<Authentication>()
-            every { authentication.principal } returns "invalid-principal"
-
-            `when`("logout 검증 시") {
-                then("AuthInvalidTokenException이 발생한다") {
-                    shouldThrow<AuthInvalidTokenException> {
-                        authValidator.validateLogout(authentication)
                     }
                 }
             }

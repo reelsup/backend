@@ -21,7 +21,6 @@ import io.mockk.justRun
 import io.mockk.mockk
 import io.mockk.slot
 import io.mockk.verify
-import org.springframework.security.core.Authentication
 
 class AuthFacadeTest :
     BehaviorSpec({
@@ -254,12 +253,9 @@ class AuthFacadeTest :
         given("로그아웃 요청이 주어졌을 때") {
             `when`("로그아웃하면") {
                 then("AuthService.logout이 호출된다") {
-                    val authentication = mockk<Authentication>()
-
-                    every { authValidator.validateLogout(authentication) } returns 1L
                     justRun { authService.logout(1L) }
 
-                    authFacade.logout(authentication)
+                    authFacade.logout(1L)
 
                     verify { authService.logout(1L) }
                 }

@@ -11,7 +11,6 @@ import com.reelsup.api.user.service.UserService
 import com.reelsup.common.enums.AuthProvider
 import com.reelsup.common.enums.UserRole
 import io.github.oshai.kotlinlogging.KotlinLogging
-import org.springframework.security.core.Authentication
 import org.springframework.stereotype.Component
 
 private val logger = KotlinLogging.logger {}
@@ -55,8 +54,7 @@ class AuthFacade(
         return authService.issueTokens(user)
     }
 
-    fun logout(authentication: Authentication) {
-        val userId = authValidator.validateLogout(authentication)
+    fun logout(userId: Long) {
         authService.logout(userId)
     }
 
