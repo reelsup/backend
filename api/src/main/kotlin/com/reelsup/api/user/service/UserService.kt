@@ -5,9 +5,11 @@ import com.reelsup.api.user.dto.UpdateUserRequest
 import com.reelsup.api.user.exception.UserNotFoundException
 import com.reelsup.api.user.repository.UserRepository
 import com.reelsup.common.entity.User
+import com.reelsup.common.enums.AuthProvider
 import io.github.oshai.kotlinlogging.KotlinLogging
 import org.springframework.data.domain.Page
 import org.springframework.data.domain.Pageable
+import org.springframework.data.repository.findByIdOrNull
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 
@@ -23,6 +25,13 @@ class UserService(
             .findById(id)
             .orElseThrow { UserNotFoundException(id) }
 
+    fun findUserOrNull(id: Long): User? = userRepository.findByIdOrNull(id)
+
+    fun findByProviderAndProviderId(
+        provider: AuthProvider,
+        providerId: String,
+    ): User? = userRepository.findByProviderAndProviderId(provider, providerId)
+
     fun getUsers(pageable: Pageable): Page<User> = userRepository.findAll(pageable)
 
     @Transactional
@@ -34,6 +43,7 @@ class UserService(
                 email = request.email,
                 nickname = request.nickname,
                 profileImageUrl = request.profileImageUrl,
+                role = request.role,
             )
 
         return userRepository.save(user).also {

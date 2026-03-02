@@ -25,6 +25,10 @@ import org.springframework.web.bind.annotation.RestController
 class UserController(
     private val userFacade: UserFacade,
 ) {
+    companion object {
+        private const val DEFAULT_PAGE_SIZE = 20
+    }
+
     @PostMapping
     fun createUser(
         @Valid @RequestBody request: CreateUserRequest,
@@ -40,7 +44,7 @@ class UserController(
 
     @GetMapping
     fun getUsers(
-        @ParameterObject @PageableDefault(size = 20) pageable: Pageable,
+        @ParameterObject @PageableDefault(size = DEFAULT_PAGE_SIZE) pageable: Pageable,
     ): PaginatedResult<List<UserResponse>> = userFacade.getUsers(pageable)
 
     @PatchMapping("/{id}")

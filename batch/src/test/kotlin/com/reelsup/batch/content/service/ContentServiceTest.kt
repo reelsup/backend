@@ -3,7 +3,6 @@ package com.reelsup.batch.content.service
 import com.reelsup.batch.content.repository.ContentRepository
 import com.reelsup.common.entity.Content
 import com.reelsup.common.enums.ContentStatus
-import io.kotest.core.spec.IsolationMode
 import io.kotest.core.spec.style.BehaviorSpec
 import io.kotest.matchers.shouldBe
 import io.mockk.every
@@ -14,8 +13,6 @@ import java.util.Optional
 
 class ContentServiceTest :
     BehaviorSpec({
-        isolationMode = IsolationMode.InstancePerLeaf
-
         val contentRepository = mockk<ContentRepository>(relaxed = true)
         val contentService = ContentService(contentRepository)
 
@@ -38,32 +35,34 @@ class ContentServiceTest :
             }
         }
 
-        given("상태 선점 시") {
-            `when`("updateStatusIfAllowed가 1을 반환하면") {
-                every {
-                    contentRepository.updateStatusIfAllowed(
-                        id = 100L,
-                        newStatus = ContentStatus.PUBLISHING,
-                        allowedStatuses = listOf(ContentStatus.SCHEDULED),
-                    )
-                } returns 1
+        given("상태 선점 시 updateStatusIfAllowed가 1을 반환하면") {
+            every {
+                contentRepository.updateStatusIfAllowed(
+                    id = 100L,
+                    newStatus = ContentStatus.PUBLISHING,
+                    allowedStatuses = listOf(ContentStatus.SCHEDULED),
+                )
+            } returns 1
 
+            `when`("claimForPublish를 호출하면") {
                 val result = contentService.claimForPublish(100L)
 
                 then("true가 반환된다") {
                     result shouldBe true
                 }
             }
+        }
 
-            `when`("updateStatusIfAllowed가 0을 반환하면") {
-                every {
-                    contentRepository.updateStatusIfAllowed(
-                        id = 200L,
-                        newStatus = ContentStatus.PUBLISHING,
-                        allowedStatuses = listOf(ContentStatus.SCHEDULED),
-                    )
-                } returns 0
+        given("상태 선점 시 updateStatusIfAllowed가 0을 반환하면") {
+            every {
+                contentRepository.updateStatusIfAllowed(
+                    id = 200L,
+                    newStatus = ContentStatus.PUBLISHING,
+                    allowedStatuses = listOf(ContentStatus.SCHEDULED),
+                )
+            } returns 0
 
+            `when`("claimForPublish를 호출하면") {
                 val result = contentService.claimForPublish(200L)
 
                 then("false가 반환된다") {
@@ -72,10 +71,10 @@ class ContentServiceTest :
             }
         }
 
-        given("콘텐츠 조회 시") {
-            `when`("존재하지 않는 ID이면") {
-                every { contentRepository.findById(999L) } returns Optional.empty()
+        given("존재하지 않는 콘텐츠 ID로 조회 시") {
+            every { contentRepository.findById(999L) } returns Optional.empty()
 
+            `when`("getContent를 호출하면") {
                 val result = contentService.getContent(999L)
 
                 then("null이 반환된다") {

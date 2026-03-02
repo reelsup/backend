@@ -30,6 +30,7 @@ import org.springframework.web.bind.annotation.RestController
 
 @RestController
 @RequestMapping("/api/v1/contents")
+@Suppress("TooManyFunctions")
 class ContentController(
     private val contentFacade: ContentFacade,
 ) {
@@ -42,7 +43,7 @@ class ContentController(
         authentication: Authentication,
         @Valid @RequestBody request: CreateContentRequest,
     ): ResponseEntity<ContentResponse> {
-        val userId = authentication.principal as Long
+        val userId = requireUserId(authentication)
         val response = contentFacade.createContent(userId, request)
         return ResponseEntity.status(HttpStatus.CREATED).body(response)
     }
@@ -52,7 +53,7 @@ class ContentController(
         authentication: Authentication,
         @PathVariable id: Long,
     ): ContentResponse {
-        val userId = authentication.principal as Long
+        val userId = requireUserId(authentication)
         return contentFacade.getContent(userId, id)
     }
 
@@ -62,7 +63,7 @@ class ContentController(
         @RequestParam(required = false) status: ContentStatus?,
         @ParameterObject @PageableDefault(size = DEFAULT_PAGE_SIZE) pageable: Pageable,
     ): PaginatedResult<ContentListResponse> {
-        val userId = authentication.principal as Long
+        val userId = requireUserId(authentication)
         return contentFacade.getContents(userId, status, pageable)
     }
 
@@ -72,7 +73,7 @@ class ContentController(
         @PathVariable id: Long,
         @Valid @RequestBody request: UpdateContentRequest,
     ): ContentResponse {
-        val userId = authentication.principal as Long
+        val userId = requireUserId(authentication)
         return contentFacade.updateContent(userId, id, request)
     }
 
@@ -81,7 +82,7 @@ class ContentController(
         authentication: Authentication,
         @PathVariable id: Long,
     ): ResponseEntity<Void> {
-        val userId = authentication.principal as Long
+        val userId = requireUserId(authentication)
         contentFacade.deleteContent(userId, id)
         return ResponseEntity.noContent().build()
     }
@@ -92,7 +93,7 @@ class ContentController(
         @PathVariable id: Long,
         @Valid @RequestBody request: CreateMediaRequest,
     ): PresignedUrlResponse {
-        val userId = authentication.principal as Long
+        val userId = requireUserId(authentication)
         return contentFacade.createMedia(userId, id, request)
     }
 
@@ -102,7 +103,7 @@ class ContentController(
         @PathVariable contentId: Long,
         @PathVariable mediaId: Long,
     ): MediaResponse {
-        val userId = authentication.principal as Long
+        val userId = requireUserId(authentication)
         return contentFacade.confirmMedia(userId, contentId, mediaId)
     }
 
@@ -111,7 +112,7 @@ class ContentController(
         authentication: Authentication,
         @PathVariable id: Long,
     ): ContentResponse {
-        val userId = authentication.principal as Long
+        val userId = requireUserId(authentication)
         return contentFacade.publishContent(userId, id)
     }
 
@@ -121,7 +122,7 @@ class ContentController(
         @PathVariable id: Long,
         @Valid @RequestBody request: ScheduleContentRequest,
     ): ContentResponse {
-        val userId = authentication.principal as Long
+        val userId = requireUserId(authentication)
         return contentFacade.scheduleContent(userId, id, request)
     }
 
@@ -130,7 +131,10 @@ class ContentController(
         authentication: Authentication,
         @PathVariable id: Long,
     ): ContentResponse {
-        val userId = authentication.principal as Long
+        val userId = requireUserId(authentication)
         return contentFacade.cancelSchedule(userId, id)
     }
+
+    private fun requireUserId(authentication: Authentication): Long =
+        requireNotNull(authentication.principal as? Long) { "Authentication principal must be Long userId" }
 }

@@ -6,7 +6,6 @@ import com.reelsup.batch.content.service.PublishLogService
 import com.reelsup.batch.content.service.publish.InstagramPublishService
 import com.reelsup.batch.content.service.publish.PublishResult
 import com.reelsup.common.entity.Content
-import io.kotest.core.spec.IsolationMode
 import io.kotest.core.spec.style.BehaviorSpec
 import io.mockk.every
 import io.mockk.mockk
@@ -14,21 +13,19 @@ import io.mockk.verify
 
 class ScheduledPublishFacadeTest :
     BehaviorSpec({
-        isolationMode = IsolationMode.InstancePerLeaf
-
-        val contentService = mockk<ContentService>(relaxed = true)
-        val mediaService = mockk<MediaService>(relaxed = true)
-        val instagramPublishService = mockk<InstagramPublishService>(relaxed = true)
-        val publishLogService = mockk<PublishLogService>(relaxed = true)
-        val facade =
-            ScheduledPublishFacade(
-                contentService,
-                mediaService,
-                instagramPublishService,
-                publishLogService,
-            )
-
         given("예약 게시 상태 선점에 성공했을 때") {
+            val contentService = mockk<ContentService>(relaxed = true)
+            val mediaService = mockk<MediaService>(relaxed = true)
+            val instagramPublishService = mockk<InstagramPublishService>(relaxed = true)
+            val publishLogService = mockk<PublishLogService>(relaxed = true)
+            val facade =
+                ScheduledPublishFacade(
+                    contentService,
+                    mediaService,
+                    instagramPublishService,
+                    publishLogService,
+                )
+
             val content = mockk<Content>(relaxed = true)
             every { content.id } returns 100L
             every { content.caption } returns "예약 게시 테스트"
@@ -48,6 +45,18 @@ class ScheduledPublishFacadeTest :
         }
 
         given("상태 선점에 실패했을 때") {
+            val contentService = mockk<ContentService>(relaxed = true)
+            val mediaService = mockk<MediaService>(relaxed = true)
+            val instagramPublishService = mockk<InstagramPublishService>(relaxed = true)
+            val publishLogService = mockk<PublishLogService>(relaxed = true)
+            val facade =
+                ScheduledPublishFacade(
+                    contentService,
+                    mediaService,
+                    instagramPublishService,
+                    publishLogService,
+                )
+
             every { contentService.claimForPublish(200L) } returns false
 
             `when`("게시를 실행하면") {
@@ -60,6 +69,18 @@ class ScheduledPublishFacadeTest :
         }
 
         given("예약 게시 대상이 있을 때") {
+            val contentService = mockk<ContentService>(relaxed = true)
+            val mediaService = mockk<MediaService>(relaxed = true)
+            val instagramPublishService = mockk<InstagramPublishService>(relaxed = true)
+            val publishLogService = mockk<PublishLogService>(relaxed = true)
+            val facade =
+                ScheduledPublishFacade(
+                    contentService,
+                    mediaService,
+                    instagramPublishService,
+                    publishLogService,
+                )
+
             val content1 = mockk<Content>(relaxed = true)
             val content2 = mockk<Content>(relaxed = true)
             every { content1.id } returns 1L
@@ -87,6 +108,18 @@ class ScheduledPublishFacadeTest :
         }
 
         given("예약 게시 대상이 없을 때") {
+            val contentService = mockk<ContentService>(relaxed = true)
+            val mediaService = mockk<MediaService>(relaxed = true)
+            val instagramPublishService = mockk<InstagramPublishService>(relaxed = true)
+            val publishLogService = mockk<PublishLogService>(relaxed = true)
+            val facade =
+                ScheduledPublishFacade(
+                    contentService,
+                    mediaService,
+                    instagramPublishService,
+                    publishLogService,
+                )
+
             every { contentService.findScheduledContentsDue(any()) } returns emptyList()
 
             `when`("publishScheduledContents를 호출하면") {
@@ -99,6 +132,18 @@ class ScheduledPublishFacadeTest :
         }
 
         given("Instagram 게시에 실패할 때") {
+            val contentService = mockk<ContentService>(relaxed = true)
+            val mediaService = mockk<MediaService>(relaxed = true)
+            val instagramPublishService = mockk<InstagramPublishService>(relaxed = true)
+            val publishLogService = mockk<PublishLogService>(relaxed = true)
+            val facade =
+                ScheduledPublishFacade(
+                    contentService,
+                    mediaService,
+                    instagramPublishService,
+                    publishLogService,
+                )
+
             val content = mockk<Content>(relaxed = true)
             every { content.id } returns 300L
             every { content.caption } returns "FORCE_FAIL 테스트"

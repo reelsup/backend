@@ -9,7 +9,7 @@ private val logger = KotlinLogging.logger {}
 @Service
 @Profile("e2e")
 class SlowMockInstagramPublishService : InstagramPublishService {
-    @Suppress("TooGenericExceptionThrown", "MagicNumber")
+    @Suppress("TooGenericExceptionThrown")
     override fun publish(
         contentId: Long,
         mediaUrls: List<String>,
@@ -18,9 +18,13 @@ class SlowMockInstagramPublishService : InstagramPublishService {
         if (caption?.contains("FORCE_FAIL") == true) {
             throw RuntimeException("Mock Instagram publish forced failure")
         }
-        Thread.sleep(2000)
+        Thread.sleep(SIMULATED_PUBLISH_DELAY_MS)
         val igMediaId = "mock-ig-media-$contentId"
         logger.info { "SlowMock Instagram publish: contentId=$contentId, igMediaId=$igMediaId" }
         return PublishResult(instagramMediaId = igMediaId)
+    }
+
+    companion object {
+        private const val SIMULATED_PUBLISH_DELAY_MS = 2000L
     }
 }

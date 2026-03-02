@@ -4,9 +4,9 @@ import com.reelsup.api.content.repository.PublishLogRepository
 import com.reelsup.common.entity.PublishLog
 import com.reelsup.common.enums.PublishAction
 import com.reelsup.common.enums.PublishResultStatus
-import io.kotest.core.spec.IsolationMode
 import io.kotest.core.spec.style.BehaviorSpec
 import io.kotest.matchers.shouldBe
+import io.mockk.clearMocks
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot
@@ -14,19 +14,19 @@ import io.mockk.verify
 
 class PublishLogServiceTest :
     BehaviorSpec({
-        isolationMode = IsolationMode.InstancePerLeaf
-
         val publishLogRepository = mockk<PublishLogRepository>()
         val publishLogService = PublishLogService(publishLogRepository)
 
+        beforeEach { clearMocks(publishLogRepository) }
+
         given("게시 성공 로그 기록 시") {
-            val logSlot = slot<PublishLog>()
-            every { publishLogRepository.save(capture(logSlot)) } answers { logSlot.captured }
-
             `when`("logSuccess를 호출하면") {
-                publishLogService.logSuccess(100L, PublishAction.PUBLISH, "ig-media-123")
-
                 then("SUCCESS 상태의 PublishLog가 저장된다") {
+                    val logSlot = slot<PublishLog>()
+                    every { publishLogRepository.save(capture(logSlot)) } answers { logSlot.captured }
+
+                    publishLogService.logSuccess(100L, PublishAction.PUBLISH, "ig-media-123")
+
                     verify(exactly = 1) { publishLogRepository.save(any()) }
                     logSlot.captured.contentId shouldBe 100L
                     logSlot.captured.action shouldBe PublishAction.PUBLISH
@@ -38,13 +38,13 @@ class PublishLogServiceTest :
         }
 
         given("게시 실패 로그 기록 시") {
-            val logSlot = slot<PublishLog>()
-            every { publishLogRepository.save(capture(logSlot)) } answers { logSlot.captured }
-
             `when`("logFailure를 호출하면") {
-                publishLogService.logFailure(100L, PublishAction.RETRY, "API timeout")
-
                 then("FAILURE 상태의 PublishLog가 저장된다") {
+                    val logSlot = slot<PublishLog>()
+                    every { publishLogRepository.save(capture(logSlot)) } answers { logSlot.captured }
+
+                    publishLogService.logFailure(100L, PublishAction.RETRY, "API timeout")
+
                     verify(exactly = 1) { publishLogRepository.save(any()) }
                     logSlot.captured.contentId shouldBe 100L
                     logSlot.captured.action shouldBe PublishAction.RETRY

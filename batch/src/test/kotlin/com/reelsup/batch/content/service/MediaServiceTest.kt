@@ -2,7 +2,6 @@ package com.reelsup.batch.content.service
 
 import com.reelsup.batch.content.repository.MediaRepository
 import com.reelsup.common.entity.Media
-import io.kotest.core.spec.IsolationMode
 import io.kotest.core.spec.style.BehaviorSpec
 import io.kotest.matchers.shouldBe
 import io.mockk.every
@@ -10,8 +9,6 @@ import io.mockk.mockk
 
 class MediaServiceTest :
     BehaviorSpec({
-        isolationMode = IsolationMode.InstancePerLeaf
-
         val mediaRepository = mockk<MediaRepository>()
         val mediaService = MediaService(mediaRepository)
 

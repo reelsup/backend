@@ -18,7 +18,10 @@ class AiAnalysisController(
         authentication: Authentication,
         @PathVariable contentId: Long,
     ): AiAnalysisResponse {
-        val userId = authentication.principal as Long
+        val userId =
+            requireNotNull(authentication.principal as? Long) {
+                "Authentication principal must be Long userId"
+            }
         return aiAnalysisFacade.analyzeContent(userId, contentId)
     }
 }
