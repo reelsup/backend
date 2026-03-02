@@ -50,7 +50,17 @@ class AuthController(
 
     @Operation(
         summary = "토큰 갱신",
-        description = "refreshToken으로 새 accessToken/refreshToken 쌍을 발급합니다. 이전 refreshToken은 즉시 무효화됩니다. 인증 불필요.",
+        description =
+            "refreshToken으로 새 accessToken/refreshToken 쌍을 발급합니다. 인증 불필요.\n\n" +
+                "### 동작\n" +
+                "1. refreshToken 유효성 검증 (서명 + 만료)\n" +
+                "2. Redis에 저장된 토큰과 일치 여부 확인\n" +
+                "3. 새 accessToken/refreshToken 쌍 발급\n" +
+                "4. 이전 refreshToken은 즉시 무효화 (Rotation)\n\n" +
+                "### 요청 예시\n" +
+                "```json\n" +
+                "{ \"refreshToken\": \"eyJhbGciOiJIUzI1NiIs...\" }\n" +
+                "```",
     )
     @ApiResponses(
         ApiResponse(responseCode = "200", description = "토큰 갱신 성공"),
@@ -63,7 +73,12 @@ class AuthController(
 
     @Operation(
         summary = "로그아웃",
-        description = "서버에 저장된 refreshToken을 삭제합니다. 인증 필요.",
+        description =
+            "서버에 저장된 refreshToken을 삭제합니다. 인증 필요.\n\n" +
+                "### 동작\n" +
+                "- Redis에서 해당 사용자의 refreshToken을 삭제\n" +
+                "- accessToken은 만료될 때까지 유효 (stateless)\n" +
+                "- 클라이언트에서 accessToken을 로컬 삭제해야 완전한 로그아웃",
     )
     @ApiResponses(
         ApiResponse(responseCode = "204", description = "로그아웃 성공"),
