@@ -32,6 +32,7 @@ class JwtAuthenticationFilter(
                 SecurityContextHolder.getContext().authentication = authentication
             } catch (e: BusinessException) {
                 logger.debug { "JWT authentication failed: ${e.message}" }
+                request.setAttribute(JWT_ERROR_CODE_ATTR, e.errorCode)
             }
         }
 
@@ -45,5 +46,6 @@ class JwtAuthenticationFilter(
 
     companion object {
         private const val BEARER_PREFIX = "Bearer "
+        const val JWT_ERROR_CODE_ATTR = "jwt.error.code"
     }
 }

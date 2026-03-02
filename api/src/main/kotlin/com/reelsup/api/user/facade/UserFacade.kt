@@ -5,7 +5,7 @@ import com.reelsup.api.user.dto.UpdateUserRequest
 import com.reelsup.api.user.dto.UserResponse
 import com.reelsup.api.user.service.UserService
 import com.reelsup.api.user.validator.UserValidator
-import org.springframework.data.domain.Page
+import com.reelsup.common.dto.PaginatedResult
 import org.springframework.data.domain.Pageable
 import org.springframework.stereotype.Component
 
@@ -16,7 +16,16 @@ class UserFacade(
 ) {
     fun getUser(id: Long): UserResponse = UserResponse.from(userService.getUser(id))
 
-    fun getUsers(pageable: Pageable): Page<UserResponse> = userService.getUsers(pageable).map { UserResponse.from(it) }
+    fun getUsers(pageable: Pageable): PaginatedResult<List<UserResponse>> {
+        val page = userService.getUsers(pageable)
+        return PaginatedResult(
+            data = page.content.map { UserResponse.from(it) },
+            totalElements = page.totalElements,
+            totalPages = page.totalPages,
+            number = page.number,
+            size = page.size,
+        )
+    }
 
     fun createUser(request: CreateUserRequest): UserResponse {
         userValidator.validateCreateUser(request)

@@ -1,20 +1,20 @@
 package com.reelsup.api.auth
 
+import com.fasterxml.jackson.databind.ObjectMapper
 import com.reelsup.api.support.DatabaseCleaner
 import com.reelsup.api.support.E2eTestSupport
-import io.kotest.matchers.longs.shouldBeGreaterThan
-import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldNotBeBlank
 import org.springframework.test.web.reactive.server.WebTestClient
 
 class AuthE2eTest(
     webTestClient: WebTestClient,
     databaseCleaner: DatabaseCleaner,
-) : E2eTestSupport(webTestClient, databaseCleaner, {
+    objectMapper: ObjectMapper,
+) : E2eTestSupport(webTestClient, databaseCleaner, objectMapper, {
 
         Given("MASTER provider로 로그인할 때") {
             When("유효한 credential로 로그인하면") {
-                val response =
+                Then("accessToken, refreshToken, expiresIn이 반환된다") {
                     client()
                         .post()
                         .uri("/api/v1/auth/login")
@@ -22,15 +22,15 @@ class AuthE2eTest(
                         .exchange()
                         .expectStatus()
                         .isOk
-                        .expectBody(TokenResponseBody::class.java)
-                        .returnResult()
-                        .responseBody
-                        ?: error("로그인 응답이 null입니다")
-
-                Then("accessToken, refreshToken, expiresIn이 반환된다") {
-                    response.accessToken.shouldNotBeBlank()
-                    response.refreshToken.shouldNotBeBlank()
-                    response.expiresIn shouldBe 1800
+                        .expectBody()
+                        .jsonPath("$.success")
+                        .isEqualTo(true)
+                        .jsonPath("$.data.accessToken")
+                        .isNotEmpty
+                        .jsonPath("$.data.refreshToken")
+                        .isNotEmpty
+                        .jsonPath("$.data.expiresIn")
+                        .isEqualTo(1800)
                 }
             }
         }
@@ -52,7 +52,7 @@ class AuthE2eTest(
             val tokens = obtainTokens("refresh-test-user")
 
             When("리프레시 요청을 보내면") {
-                val response =
+                Then("새 accessToken과 refreshToken이 발급된다") {
                     client()
                         .post()
                         .uri("/api/v1/auth/refresh")
@@ -60,15 +60,15 @@ class AuthE2eTest(
                         .exchange()
                         .expectStatus()
                         .isOk
-                        .expectBody(TokenResponseBody::class.java)
-                        .returnResult()
-                        .responseBody
-                        ?: error("리프레시 응답이 null입니다")
-
-                Then("새 accessToken과 refreshToken이 발급된다") {
-                    response.accessToken.shouldNotBeBlank()
-                    response.refreshToken.shouldNotBeBlank()
-                    response.expiresIn.shouldBeGreaterThan(0)
+                        .expectBody()
+                        .jsonPath("$.success")
+                        .isEqualTo(true)
+                        .jsonPath("$.data.accessToken")
+                        .isNotEmpty
+                        .jsonPath("$.data.refreshToken")
+                        .isNotEmpty
+                        .jsonPath("$.data.expiresIn")
+                        .isNotEmpty
                 }
             }
         }
@@ -113,10 +113,4 @@ class AuthE2eTest(
                 }
             }
         }
-    }) {
-    private data class TokenResponseBody(
-        val accessToken: String = "",
-        val refreshToken: String = "",
-        val expiresIn: Long = 0,
-    )
-}
+    })

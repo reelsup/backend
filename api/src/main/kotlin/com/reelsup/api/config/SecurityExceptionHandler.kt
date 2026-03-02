@@ -1,11 +1,12 @@
 package com.reelsup.api.config
 
 import com.fasterxml.jackson.databind.ObjectMapper
+import com.reelsup.common.dto.ApiResponse
+import com.reelsup.common.dto.ErrorDetail
 import com.reelsup.common.exception.ErrorCode
 import jakarta.servlet.http.HttpServletRequest
 import jakarta.servlet.http.HttpServletResponse
 import org.springframework.http.MediaType
-import org.springframework.http.ProblemDetail
 import org.springframework.security.access.AccessDeniedException
 import org.springframework.security.core.AuthenticationException
 import org.springframework.security.web.AuthenticationEntryPoint
@@ -22,7 +23,10 @@ class SecurityExceptionHandler(
         response: HttpServletResponse,
         authException: AuthenticationException,
     ) {
-        writeErrorResponse(response, ErrorCode.UNAUTHORIZED)
+        val errorCode =
+            (request.getAttribute(JwtAuthenticationFilter.JWT_ERROR_CODE_ATTR) as? ErrorCode)
+                ?: ErrorCode.UNAUTHORIZED
+        writeErrorResponse(response, errorCode, request)
     }
 
     override fun handle(
@@ -30,23 +34,18 @@ class SecurityExceptionHandler(
         response: HttpServletResponse,
         accessDeniedException: AccessDeniedException,
     ) {
-        writeErrorResponse(response, ErrorCode.ACCESS_DENIED)
+        writeErrorResponse(response, ErrorCode.ACCESS_DENIED, request)
     }
 
     private fun writeErrorResponse(
         response: HttpServletResponse,
         errorCode: ErrorCode,
+        request: HttpServletRequest,
     ) {
-        val problemDetail =
-            ProblemDetail
-                .forStatusAndDetail(errorCode.httpStatus, errorCode.message)
-                .apply {
-                    title = errorCode.title
-                    setProperty("code", errorCode.code)
-                }
+        val body = ApiResponse.error(ErrorDetail.from(errorCode, instance = request.requestURI))
         response.status = errorCode.httpStatus.value()
-        response.contentType = MediaType.APPLICATION_PROBLEM_JSON_VALUE
+        response.contentType = MediaType.APPLICATION_JSON_VALUE
         response.characterEncoding = "UTF-8"
-        objectMapper.writeValue(response.writer, problemDetail)
+        objectMapper.writeValue(response.writer, body)
     }
 }

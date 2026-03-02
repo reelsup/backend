@@ -1,12 +1,11 @@
 package com.reelsup.api.user
 
+import com.fasterxml.jackson.databind.ObjectMapper
 import com.reelsup.api.support.DatabaseCleaner
 import com.reelsup.api.support.E2eTestSupport
 import com.reelsup.api.user.dto.CreateUserRequest
 import com.reelsup.api.user.dto.UpdateUserRequest
-import com.reelsup.api.user.dto.UserResponse
 import com.reelsup.common.enums.AuthProvider
-import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import org.springframework.test.web.reactive.server.WebTestClient
@@ -14,7 +13,8 @@ import org.springframework.test.web.reactive.server.WebTestClient
 class UserE2eTest(
     webTestClient: WebTestClient,
     databaseCleaner: DatabaseCleaner,
-) : E2eTestSupport(webTestClient, databaseCleaner, {
+    objectMapper: ObjectMapper,
+) : E2eTestSupport(webTestClient, databaseCleaner, objectMapper, {
 
         Given("인증된 사용자가 있을 때") {
 
@@ -30,34 +30,32 @@ class UserE2eTest(
                             profileImageUrl = null,
                         )
 
-                    val response =
+                    val bytes =
                         ctx
                             .post("/api/v1/users", request)
                             .expectStatus()
                             .isCreated
-                            .expectBody(UserResponse::class.java)
+                            .expectBody()
                             .returnResult()
                             .responseBody
-                            .shouldNotBeNull()
 
-                    response.provider shouldBe AuthProvider.MASTER
-                    response.providerId shouldBe "new-user-001"
-                    response.email shouldBe "newuser@reelsup.local"
-                    response.nickname shouldBe "NewUser"
-                    response.profileImageUrl shouldBe null
-                    response.id shouldNotBe null
-                    response.createdAt shouldNotBe null
-                    response.updatedAt shouldNotBe null
+                    val data = parseJson(bytes).get("data")
+                    data.get("provider").asText() shouldBe "MASTER"
+                    data.get("providerId").asText() shouldBe "new-user-001"
+                    data.get("email").asText() shouldBe "newuser@reelsup.local"
+                    data.get("nickname").asText() shouldBe "NewUser"
+                    data.get("profileImageUrl").isNull shouldBe true
+                    data.get("id").asLong() shouldNotBe 0L
+                    data.get("createdAt").isNull shouldBe false
+                    data.get("updatedAt").isNull shouldBe false
                 }
             }
 
             When("사용자를 단건 조회하면") {
                 Then("해당 사용자 정보가 반환된다") {
-                    // login 시 MasterIdTokenVerifier가 자동으로 사용자를 생성
                     val ctx = authenticatedClient("lookup-user")
 
-                    // 생성된 사용자의 ID를 조회하기 위해 목록에서 찾기
-                    val createdUser =
+                    val createdBytes =
                         ctx
                             .post(
                                 "/api/v1/users",
@@ -69,24 +67,25 @@ class UserE2eTest(
                                 ),
                             ).expectStatus()
                             .isCreated
-                            .expectBody(UserResponse::class.java)
+                            .expectBody()
                             .returnResult()
                             .responseBody
-                            .shouldNotBeNull()
 
-                    val response =
+                    val createdId = parseJson(createdBytes).get("data").get("id").asLong()
+
+                    val bytes =
                         ctx
-                            .get("/api/v1/users/${createdUser.id}")
+                            .get("/api/v1/users/$createdId")
                             .expectStatus()
                             .isOk
-                            .expectBody(UserResponse::class.java)
+                            .expectBody()
                             .returnResult()
                             .responseBody
-                            .shouldNotBeNull()
 
-                    response.id shouldBe createdUser.id
-                    response.nickname shouldBe "LookupUser"
-                    response.email shouldBe "lookup@reelsup.local"
+                    val data = parseJson(bytes).get("data")
+                    data.get("id").asLong() shouldBe createdId
+                    data.get("nickname").asText() shouldBe "LookupUser"
+                    data.get("email").asText() shouldBe "lookup@reelsup.local"
                 }
             }
 
@@ -94,7 +93,6 @@ class UserE2eTest(
                 Then("페이징된 사용자 목록이 반환된다") {
                     val ctx = authenticatedClient("page-user")
 
-                    // 추가 사용자 생성
                     for (i in 1..3) {
                         ctx
                             .post(
@@ -109,21 +107,22 @@ class UserE2eTest(
                             .isCreated
                     }
 
-                    val response =
+                    val bytes =
                         ctx
                             .get("/api/v1/users?page=0&size=20")
                             .expectStatus()
                             .isOk
-                            .expectBody(PageResponse::class.java)
+                            .expectBody()
                             .returnResult()
                             .responseBody
-                            .shouldNotBeNull()
 
+                    val json = parseJson(bytes)
                     // login으로 생성된 사용자 1명 + 직접 생성한 3명
-                    response.totalElements shouldBe 4
-                    response.content.size shouldBe 4
-                    response.number shouldBe 0
-                    response.size shouldBe 20
+                    json.get("data").size() shouldBe 4
+                    val pagination = json.get("metadata").get("pagination")
+                    pagination.get("totalElements").asLong() shouldBe 4
+                    pagination.get("number").asInt() shouldBe 0
+                    pagination.get("size").asInt() shouldBe 20
                 }
             }
 
@@ -131,7 +130,7 @@ class UserE2eTest(
                 Then("변경된 사용자 정보가 반환된다") {
                     val ctx = authenticatedClient("update-user")
 
-                    val createdUser =
+                    val createdBytes =
                         ctx
                             .post(
                                 "/api/v1/users",
@@ -143,29 +142,30 @@ class UserE2eTest(
                                 ),
                             ).expectStatus()
                             .isCreated
-                            .expectBody(UserResponse::class.java)
+                            .expectBody()
                             .returnResult()
                             .responseBody
-                            .shouldNotBeNull()
+
+                    val createdId = parseJson(createdBytes).get("data").get("id").asLong()
 
                     val updateRequest =
                         UpdateUserRequest(
                             nickname = "AfterUpdate",
                         )
 
-                    val response =
+                    val bytes =
                         ctx
-                            .patch("/api/v1/users/${createdUser.id}", updateRequest)
+                            .patch("/api/v1/users/$createdId", updateRequest)
                             .expectStatus()
                             .isOk
-                            .expectBody(UserResponse::class.java)
+                            .expectBody()
                             .returnResult()
                             .responseBody
-                            .shouldNotBeNull()
 
-                    response.id shouldBe createdUser.id
-                    response.nickname shouldBe "AfterUpdate"
-                    response.email shouldBe "update@reelsup.local"
+                    val data = parseJson(bytes).get("data")
+                    data.get("id").asLong() shouldBe createdId
+                    data.get("nickname").asText() shouldBe "AfterUpdate"
+                    data.get("email").asText() shouldBe "update@reelsup.local"
                 }
             }
 
@@ -173,7 +173,7 @@ class UserE2eTest(
                 Then("204 No Content가 반환되고 이후 조회 시 404가 반환된다") {
                     val ctx = authenticatedClient("delete-user")
 
-                    val createdUser =
+                    val createdBytes =
                         ctx
                             .post(
                                 "/api/v1/users",
@@ -185,19 +185,20 @@ class UserE2eTest(
                                 ),
                             ).expectStatus()
                             .isCreated
-                            .expectBody(UserResponse::class.java)
+                            .expectBody()
                             .returnResult()
                             .responseBody
-                            .shouldNotBeNull()
+
+                    val createdId = parseJson(createdBytes).get("data").get("id").asLong()
 
                     ctx
-                        .delete("/api/v1/users/${createdUser.id}")
+                        .delete("/api/v1/users/$createdId")
                         .expectStatus()
                         .isNoContent
 
                     // soft delete 후 조회 시 404
                     ctx
-                        .get("/api/v1/users/${createdUser.id}")
+                        .get("/api/v1/users/$createdId")
                         .expectStatus()
                         .isNotFound
                 }
@@ -271,17 +272,4 @@ class UserE2eTest(
                 }
             }
         }
-    }) {
-    /**
-     * Spring Page JSON 역직렬화를 위한 DTO.
-     * Jackson이 Page 인터페이스를 직접 역직렬화할 수 없으므로
-     * 필요한 필드만 추출한다.
-     */
-    data class PageResponse(
-        val content: List<UserResponse> = emptyList(),
-        val totalElements: Long = 0,
-        val totalPages: Int = 0,
-        val number: Int = 0,
-        val size: Int = 0,
-    )
-}
+    })

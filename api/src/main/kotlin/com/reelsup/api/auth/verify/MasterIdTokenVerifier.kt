@@ -12,8 +12,8 @@ class MasterIdTokenVerifier : IdTokenVerifier {
     override fun verify(credential: String): IdTokenPayload =
         IdTokenPayload(
             subject = credential,
-            email = "master@reelsup.local",
-            name = "Master",
+            email = "$credential@master.local",
+            name = credential,
             picture = null,
         )
 }

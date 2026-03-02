@@ -1,5 +1,7 @@
 package com.reelsup.api.support
 
+import com.fasterxml.jackson.databind.JsonNode
+import com.fasterxml.jackson.databind.ObjectMapper
 import com.reelsup.common.enums.AuthProvider
 import io.kotest.core.spec.style.BehaviorSpec
 import org.springframework.boot.test.context.SpringBootTest
@@ -16,6 +18,7 @@ import org.springframework.test.web.reactive.server.WebTestClient
 abstract class E2eTestSupport(
     private val webTestClient: WebTestClient,
     private val databaseCleaner: DatabaseCleaner,
+    private val objectMapper: ObjectMapper,
     body: E2eTestSupport.() -> Unit = {},
 ) : BehaviorSpec({}) {
     init {
@@ -27,8 +30,13 @@ abstract class E2eTestSupport(
 
     fun client(): WebTestClient = webTestClient
 
+    fun parseJson(bytes: ByteArray?): JsonNode {
+        requireNotNull(bytes) { "Response body is null" }
+        return objectMapper.readTree(bytes)
+    }
+
     fun obtainTokens(idToken: String = "e2e-test-user"): TokenInfo {
-        val response =
+        val bytes =
             webTestClient
                 .post()
                 .uri("/api/v1/auth/login")
@@ -36,14 +44,15 @@ abstract class E2eTestSupport(
                 .exchange()
                 .expectStatus()
                 .isOk
-                .expectBody(TokenResponseDto::class.java)
+                .expectBody()
                 .returnResult()
                 .responseBody
-                ?: error("Login response body is null")
 
+        val json = parseJson(bytes)
+        val data = json.get("data")
         return TokenInfo(
-            accessToken = response.accessToken,
-            refreshToken = response.refreshToken,
+            accessToken = data.get("accessToken").asText(),
+            refreshToken = data.get("refreshToken").asText(),
         )
     }
 
@@ -98,10 +107,4 @@ abstract class E2eTestSupport(
                 .headers { it.setBearerAuth(tokens.accessToken) }
                 .exchange()
     }
-
-    private data class TokenResponseDto(
-        val accessToken: String = "",
-        val refreshToken: String = "",
-        val expiresIn: Long = 0,
-    )
 }

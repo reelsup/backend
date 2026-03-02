@@ -4,9 +4,9 @@ import com.reelsup.api.user.dto.CreateUserRequest
 import com.reelsup.api.user.dto.UpdateUserRequest
 import com.reelsup.api.user.dto.UserResponse
 import com.reelsup.api.user.facade.UserFacade
+import com.reelsup.common.dto.PaginatedResult
 import jakarta.validation.Valid
 import org.springdoc.core.annotations.ParameterObject
-import org.springframework.data.domain.Page
 import org.springframework.data.domain.Pageable
 import org.springframework.data.web.PageableDefault
 import org.springframework.http.HttpStatus
@@ -41,7 +41,7 @@ class UserController(
     @GetMapping
     fun getUsers(
         @ParameterObject @PageableDefault(size = 20) pageable: Pageable,
-    ): Page<UserResponse> = userFacade.getUsers(pageable)
+    ): PaginatedResult<List<UserResponse>> = userFacade.getUsers(pageable)
 
     @PatchMapping("/{id}")
     fun updateUser(

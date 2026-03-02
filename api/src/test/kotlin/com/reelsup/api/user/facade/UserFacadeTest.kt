@@ -63,9 +63,9 @@ class UserFacadeTest :
             `when`("목록을 조회하면") {
                 val result = userFacade.getUsers(pageable)
 
-                then("UserResponse 페이지로 변환되어 반환된다") {
+                then("PaginatedResult로 변환되어 반환된다") {
                     result.totalElements shouldBe 1
-                    result.content[0].nickname shouldBe "유저A"
+                    result.data[0].nickname shouldBe "유저A"
                 }
             }
         }
