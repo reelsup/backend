@@ -360,6 +360,222 @@ class ContentE2eTest(
             }
         }
 
+        Given("미디어가 포함된 콘텐츠를 게시할 때") {
+
+            When("모든 미디어가 업로드 확인된 상태에서 게시하면") {
+                Then("PUBLISHING 후 UPLOADED 상태가 된다") {
+                    val ctx = authenticatedClient("media-publish-user")
+
+                    // 1. 콘텐츠 생성
+                    val createdBytes =
+                        ctx
+                            .post("/api/v1/contents", CreateContentRequest(caption = "미디어 게시 테스트"))
+                            .expectStatus()
+                            .isCreated
+                            .expectBody()
+                            .returnResult()
+                            .responseBody
+
+                    val contentId = parseJson(createdBytes).get("data").get("id").asLong()
+
+                    // 2. 미디어 등록
+                    val mediaBytes =
+                        ctx
+                            .post(
+                                "/api/v1/contents/$contentId/media",
+                                CreateMediaRequest(
+                                    type = MediaType.VIDEO,
+                                    originalFileName = "publish-test.mp4",
+                                    fileSize = 10_000_000L,
+                                ),
+                            ).expectStatus()
+                            .isOk
+                            .expectBody()
+                            .returnResult()
+                            .responseBody
+
+                    val mediaId = parseJson(mediaBytes).get("data").get("mediaId").asLong()
+
+                    // 3. 업로드 확인
+                    ctx
+                        .post("/api/v1/contents/$contentId/media/$mediaId/confirm")
+                        .expectStatus()
+                        .isOk
+
+                    // 4. 게시
+                    val publishBytes =
+                        ctx
+                            .post("/api/v1/contents/$contentId/publish")
+                            .expectStatus()
+                            .isOk
+                            .expectBody()
+                            .returnResult()
+                            .responseBody
+
+                    parseJson(publishBytes).get("data").get("status").asText() shouldBe "PUBLISHING"
+
+                    // 5. polling으로 최종 상태 확인
+                    eventually(5.seconds) {
+                        val bytes =
+                            ctx
+                                .get("/api/v1/contents/$contentId")
+                                .expectStatus()
+                                .isOk
+                                .expectBody()
+                                .returnResult()
+                                .responseBody
+
+                        parseJson(bytes).get("data").get("status").asText() shouldBe "UPLOADED"
+                    }
+                }
+            }
+
+            When("미업로드 미디어가 있는 상태에서 게시하면") {
+                Then("400 에러와 CT010 코드가 반환된다") {
+                    val ctx = authenticatedClient("unconfirmed-user")
+
+                    // 1. 콘텐츠 생성
+                    val createdBytes =
+                        ctx
+                            .post("/api/v1/contents", CreateContentRequest(caption = "미업로드 게시 테스트"))
+                            .expectStatus()
+                            .isCreated
+                            .expectBody()
+                            .returnResult()
+                            .responseBody
+
+                    val contentId = parseJson(createdBytes).get("data").get("id").asLong()
+
+                    // 2. 미디어 등록 (confirm 안 함)
+                    ctx
+                        .post(
+                            "/api/v1/contents/$contentId/media",
+                            CreateMediaRequest(
+                                type = MediaType.VIDEO,
+                                originalFileName = "unconfirmed.mp4",
+                                fileSize = 5_000_000L,
+                            ),
+                        ).expectStatus()
+                        .isOk
+
+                    // 3. 게시 시도 → 실패
+                    val bytes =
+                        ctx
+                            .post("/api/v1/contents/$contentId/publish")
+                            .expectStatus()
+                            .isBadRequest
+                            .expectBody()
+                            .returnResult()
+                            .responseBody
+
+                    parseJson(bytes).get("error").get("code").asText() shouldBe "CT010"
+                }
+            }
+        }
+
+        Given("에러 케이스 검증 시") {
+
+            When("존재하지 않는 콘텐츠를 조회하면") {
+                Then("404와 CT001 코드가 반환된다") {
+                    val ctx = authenticatedClient("notfound-user")
+
+                    val bytes =
+                        ctx
+                            .get("/api/v1/contents/999999")
+                            .expectStatus()
+                            .isNotFound
+                            .expectBody()
+                            .returnResult()
+                            .responseBody
+
+                    parseJson(bytes).get("error").get("code").asText() shouldBe "CT001"
+                }
+            }
+
+            When("캡션이 2200자를 초과하면") {
+                Then("400과 C001 (Bean Validation) 코드가 반환된다") {
+                    val ctx = authenticatedClient("caption-user")
+                    val longCaption = "가".repeat(2201)
+
+                    val bytes =
+                        ctx
+                            .post("/api/v1/contents", CreateContentRequest(caption = longCaption))
+                            .expectStatus()
+                            .isBadRequest
+                            .expectBody()
+                            .returnResult()
+                            .responseBody
+
+                    parseJson(bytes).get("error").get("code").asText() shouldBe "C001"
+                }
+            }
+
+            When("존재하지 않는 미디어를 confirm하면") {
+                Then("404와 CT009 코드가 반환된다") {
+                    val ctx = authenticatedClient("media-notfound-user")
+
+                    val createdBytes =
+                        ctx
+                            .post("/api/v1/contents", CreateContentRequest(caption = "미디어 없음 테스트"))
+                            .expectStatus()
+                            .isCreated
+                            .expectBody()
+                            .returnResult()
+                            .responseBody
+
+                    val contentId = parseJson(createdBytes).get("data").get("id").asLong()
+
+                    val bytes =
+                        ctx
+                            .post("/api/v1/contents/$contentId/media/999999/confirm")
+                            .expectStatus()
+                            .isNotFound
+                            .expectBody()
+                            .returnResult()
+                            .responseBody
+
+                    parseJson(bytes).get("error").get("code").asText() shouldBe "CT009"
+                }
+            }
+
+            When("SCHEDULED 상태에서 게시하면") {
+                Then("400과 CT002 코드가 반환된다") {
+                    val ctx = authenticatedClient("scheduled-publish-user")
+
+                    val createdBytes =
+                        ctx
+                            .post("/api/v1/contents", CreateContentRequest(caption = "예약 후 게시 시도"))
+                            .expectStatus()
+                            .isCreated
+                            .expectBody()
+                            .returnResult()
+                            .responseBody
+
+                    val contentId = parseJson(createdBytes).get("data").get("id").asLong()
+
+                    // 예약
+                    ctx
+                        .post(
+                            "/api/v1/contents/$contentId/schedule",
+                            ScheduleContentRequest(scheduledAt = LocalDateTime.now().plusDays(7)),
+                        ).expectStatus()
+                        .isOk
+
+                    // 게시 시도 → 실패
+                    val bytes =
+                        ctx
+                            .post("/api/v1/contents/$contentId/publish")
+                            .expectStatus()
+                            .isBadRequest
+                            .expectBody()
+                            .returnResult()
+                            .responseBody
+
+                    parseJson(bytes).get("error").get("code").asText() shouldBe "CT002"
+                }
+            }
+        }
+
         Given("다른 사용자의 콘텐츠에 접근할 때") {
 
             When("타인의 콘텐츠를 조회하면") {
