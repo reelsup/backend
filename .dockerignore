@@ -1,0 +1,46 @@
+# Git
+.git/
+.gitignore
+
+# IDE
+.idea/
+*.iml
+out/
+
+# Gradle build output
+build/
+.gradle/
+!gradle/wrapper/
+
+# Kotlin
+.kotlin/
+
+# Docker
+docker/postgres_data/
+docker/secrets/*.txt
+
+# Claude Code
+.claude/
+CLAUDE.md
+CLAUDE.local.md
+
+# Docs
+docs/
+
+# Tests (not needed in image)
+**/src/test/
+**/src/e2eTest/
+
+# Load test module
+loadtest/
+
+# Infra
+infra/
+
+# OS
+.DS_Store
+
+# Environment
+.env
+.envrc
+*.local
