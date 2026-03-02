@@ -9,6 +9,7 @@ querydsl = "5.1.0"
 
 # Documentation
 springdoc = "3.0.1"
+swagger-annotations = "2.2.30"
 
 # Code Quality
 ktlint-plugin = "14.0.1"
@@ -38,6 +39,8 @@ spring-boot-starter-validation = { module = "org.springframework.boot:spring-boo
 spring-boot-starter-actuator = { module = "org.springframework.boot:spring-boot-starter-actuator" }
 spring-boot-starter-security = { module = "org.springframework.boot:spring-boot-starter-security" }
 spring-boot-starter-data-redis = { module = "org.springframework.boot:spring-boot-starter-data-redis" }
+spring-boot-restclient = { module = "org.springframework.boot:spring-boot-restclient" }
+spring-boot-devtools = { module = "org.springframework.boot:spring-boot-devtools" }
 spring-boot-starter-test = { module = "org.springframework.boot:spring-boot-starter-test" }
 spring-boot-restclient-test = { module = "org.springframework.boot:spring-boot-restclient-test" }
 
@@ -63,6 +66,7 @@ micrometer-registry-prometheus = { module = "io.micrometer:micrometer-registry-p
 
 # Documentation
 springdoc-starter-webmvc-ui = { module = "org.springdoc:springdoc-openapi-starter-webmvc-ui", version.ref = "springdoc" }
+swagger-annotations = { module = "io.swagger.core.v3:swagger-annotations-jakarta", version.ref = "swagger-annotations" }
 
 # Security
 spring-security-test = { module = "org.springframework.security:spring-security-test" }

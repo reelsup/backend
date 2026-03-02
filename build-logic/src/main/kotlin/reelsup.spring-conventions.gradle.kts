@@ -15,6 +15,7 @@ dependencies {
 
     implementation(libs.spring.boot.starter.web)
     implementation(libs.spring.boot.starter.validation)
+    implementation(libs.spring.boot.restclient)
     implementation(libs.kotlin.reflect)
     implementation(libs.jackson.module.kotlin)
 
@@ -45,6 +46,9 @@ dependencies {
     // SpringDoc (API 문서화)
     implementation(libs.springdoc.starter.webmvc.ui)
     implementation(libs.spring.boot.jackson2)
+
+    // DevTools (로컬 개발 — 코드 변경 시 자동 재시작)
+    developmentOnly(libs.spring.boot.devtools)
 
     // Test
     testImplementation(libs.spring.boot.starter.test)

@@ -16,6 +16,9 @@ dependencies {
     implementation("org.springframework.boot:spring-boot-starter-data-jpa")
     implementation("org.springframework.boot:spring-boot-starter-web")
 
+    // Swagger Annotations (API 문서화용)
+    compileOnly(libs.swagger.annotations)
+
     // QueryDSL — BaseEntity에서 Q 클래스 생성 필요
     implementation(libs.querydsl.jpa) {
         artifact {
