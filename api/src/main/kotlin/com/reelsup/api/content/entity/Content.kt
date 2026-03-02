@@ -33,10 +33,6 @@ class Content(
     @Column(length = 255)
     var instagramMediaId: String? = null,
 ) : BaseEntity() {
-    fun publish() {
-        status = ContentStatus.PUBLISHING
-    }
-
     fun completePublish(igMediaId: String) {
         status = ContentStatus.UPLOADED
         instagramMediaId = igMediaId

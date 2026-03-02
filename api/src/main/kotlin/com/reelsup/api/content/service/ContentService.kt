@@ -66,9 +66,18 @@ class ContentService(
     }
 
     @Transactional
-    fun publishContent(content: Content) {
-        content.publish()
-        logger.info { "Content publishing started: ${content.id}" }
+    fun publishContent(content: Content): Boolean {
+        val updated =
+            contentRepository.updateStatusIfAllowed(
+                id = content.id,
+                newStatus = ContentStatus.PUBLISHING,
+                allowedStatuses = listOf(ContentStatus.DRAFT, ContentStatus.FAILED),
+            )
+        if (updated > 0) {
+            content.status = ContentStatus.PUBLISHING
+            logger.info { "Content publishing started: ${content.id}" }
+        }
+        return updated > 0
     }
 
     @Transactional

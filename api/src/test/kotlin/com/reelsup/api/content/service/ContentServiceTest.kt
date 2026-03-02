@@ -184,11 +184,38 @@ class ContentServiceTest :
                 )
             val content = Content(user = user, caption = "게시할 콘텐츠")
 
-            `when`("게시하면") {
-                contentService.publishContent(content)
+            `when`("DB 상태 전이가 성공하면") {
+                every {
+                    contentRepository.updateStatusIfAllowed(
+                        any(),
+                        ContentStatus.PUBLISHING,
+                        listOf(ContentStatus.DRAFT, ContentStatus.FAILED),
+                    )
+                } returns 1
 
-                then("PUBLISHING 상태가 된다") {
+                val result = contentService.publishContent(content)
+
+                then("true를 반환하고 PUBLISHING 상태가 된다") {
+                    result shouldBe true
                     content.status shouldBe ContentStatus.PUBLISHING
+                }
+            }
+
+            `when`("동시 요청으로 DB 상태 전이가 실패하면") {
+                val content2 = Content(user = user, caption = "게시할 콘텐츠")
+                every {
+                    contentRepository.updateStatusIfAllowed(
+                        any(),
+                        ContentStatus.PUBLISHING,
+                        listOf(ContentStatus.DRAFT, ContentStatus.FAILED),
+                    )
+                } returns 0
+
+                val result = contentService.publishContent(content2)
+
+                then("false를 반환하고 상태가 변경되지 않는다") {
+                    result shouldBe false
+                    content2.status shouldBe ContentStatus.DRAFT
                 }
             }
         }

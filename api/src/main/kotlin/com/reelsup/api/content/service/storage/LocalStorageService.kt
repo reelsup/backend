@@ -15,6 +15,6 @@ class LocalStorageService : StorageService {
         }
 
     companion object {
-        const val STORAGE_BASE_URL = "https://storage.reelsup.local"
+        private const val STORAGE_BASE_URL = "https://storage.reelsup.local"
     }
 }

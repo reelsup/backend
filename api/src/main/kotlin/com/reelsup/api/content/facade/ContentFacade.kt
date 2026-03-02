@@ -11,7 +11,10 @@ import com.reelsup.api.content.dto.QuickStats
 import com.reelsup.api.content.dto.ScheduleContentRequest
 import com.reelsup.api.content.dto.UpdateContentRequest
 import com.reelsup.api.content.entity.ContentStatus
+import com.reelsup.api.content.entity.Media
+import com.reelsup.api.content.entity.MediaType
 import com.reelsup.api.content.event.ContentPublishEvent
+import com.reelsup.api.content.exception.ContentInvalidStatusTransitionException
 import com.reelsup.api.content.service.ContentService
 import com.reelsup.api.content.service.MediaService
 import com.reelsup.api.content.service.publish.InstagramPublishService
@@ -72,12 +75,16 @@ class ContentFacade(
                 uploadedCount = statusCounts.find { it.status == ContentStatus.UPLOADED }?.cnt ?: 0,
             )
 
+        val contentIds = page.content.map { it.id }
+        val mediaByContentId = mediaService.getMediaByContentIds(contentIds)
+
         val summaries =
             page.content.map { content ->
+                val contentMedia = mediaByContentId[content.id].orEmpty()
                 ContentSummaryResponse.from(
                     content = content,
-                    thumbnailUrl = mediaService.getThumbnailUrl(content.id),
-                    mediaType = mediaService.getMainMediaType(content.id),
+                    thumbnailUrl = extractThumbnailUrl(contentMedia),
+                    mediaType = extractMainMediaType(contentMedia),
                 )
             }
 
@@ -156,7 +163,10 @@ class ContentFacade(
             val allUploaded = mediaService.hasAllMediaUploaded(contentId)
             contentValidator.validateMediaUploaded(allUploaded, contentId)
         }
-        contentService.publishContent(content)
+        val published = contentService.publishContent(content)
+        if (!published) {
+            throw ContentInvalidStatusTransitionException(content.status, "게시")
+        }
         eventPublisher.publishEvent(ContentPublishEvent(contentId))
         val media = mediaList.map { MediaResponse.from(it) }
         return ContentResponse.from(content, media)
@@ -190,7 +200,17 @@ class ContentFacade(
         return ContentResponse.from(content, media)
     }
 
-    @Transactional
+    private fun extractThumbnailUrl(media: List<Media>): String? =
+        media
+            .filter { it.type == MediaType.EDITED_THUMBNAIL || it.type == MediaType.THUMBNAIL }
+            .sortedByDescending { it.type.priority }
+            .firstOrNull()
+            ?.url
+
+    private fun extractMainMediaType(media: List<Media>): MediaType? =
+        media.firstOrNull { it.type == MediaType.VIDEO }?.type
+            ?: media.firstOrNull()?.type
+
     fun executePublish(contentId: Long) {
         try {
             val content = contentService.getContent(contentId)
@@ -202,7 +222,22 @@ class ContentFacade(
             @Suppress("TooGenericExceptionCaught") e: Exception,
         ) {
             logger.error(e) { "Content publish failed: $contentId" }
-            contentService.failPublish(contentId, e.message ?: "Unknown error")
+            tryFailPublish(contentId, e.message ?: "Unknown error")
+        }
+    }
+
+    private fun tryFailPublish(
+        contentId: Long,
+        reason: String,
+    ) {
+        try {
+            contentService.failPublish(contentId, reason)
+        } catch (
+            @Suppress("TooGenericExceptionCaught") e: Exception,
+        ) {
+            logger.error(e) {
+                "CRITICAL: failPublish also failed for contentId=$contentId. Content may be stuck in PUBLISHING state."
+            }
         }
     }
 }

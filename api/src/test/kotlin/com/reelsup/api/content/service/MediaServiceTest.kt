@@ -129,6 +129,33 @@ class MediaServiceTest :
             }
         }
 
+        given("여러 콘텐츠의 미디어 bulk 조회 시") {
+            val media1 = mockk<Media>(relaxed = true)
+            every { media1.content.id } returns 1L
+            val media2 = mockk<Media>(relaxed = true)
+            every { media2.content.id } returns 2L
+
+            every { mediaRepository.findByContentIdIn(listOf(1L, 2L)) } returns listOf(media1, media2)
+
+            `when`("contentId 목록으로 조회하면") {
+                val result = mediaService.getMediaByContentIds(listOf(1L, 2L))
+
+                then("contentId별로 그룹핑된 맵이 반환된다") {
+                    result.size shouldBe 2
+                    result[1L]?.size shouldBe 1
+                    result[2L]?.size shouldBe 1
+                }
+            }
+
+            `when`("빈 목록으로 조회하면") {
+                val result = mediaService.getMediaByContentIds(emptyList())
+
+                then("빈 맵이 반환된다") {
+                    result.size shouldBe 0
+                }
+            }
+        }
+
         given("썸네일 URL 조회 시") {
             `when`("EDITED_THUMBNAIL과 THUMBNAIL이 모두 있으면") {
                 val editedThumbnail = mockk<Media>(relaxed = true)

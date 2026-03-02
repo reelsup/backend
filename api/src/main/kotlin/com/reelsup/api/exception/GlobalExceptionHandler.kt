@@ -26,8 +26,9 @@ class GlobalExceptionHandler : ResponseEntityExceptionHandler() {
         request: HttpServletRequest,
     ): ResponseEntity<ApiResponse<Nothing>> {
         val errorCode = ex.errorCode
-        val body = ApiResponse.error(ErrorDetail.from(errorCode, message = ex.message, instance = request.requestURI))
-        return ResponseEntity.status(errorCode.httpStatus).body(body)
+        return ResponseEntity
+            .status(errorCode.httpStatus)
+            .body(ApiResponse.error(ErrorDetail.from(errorCode, message = ex.message, instance = request.requestURI)))
     }
 
     override fun handleMethodArgumentNotValid(
@@ -35,29 +36,27 @@ class GlobalExceptionHandler : ResponseEntityExceptionHandler() {
         headers: HttpHeaders,
         status: HttpStatusCode,
         request: WebRequest,
-    ): ResponseEntity<Any>? {
-        val errorCode = ErrorCode.INVALID_INPUT
-        val body = errorBody(errorCode)
-        return ResponseEntity.status(errorCode.httpStatus).headers(headers).body(body)
-    }
+    ): ResponseEntity<Any>? =
+        ResponseEntity
+            .status(ErrorCode.INVALID_INPUT.httpStatus)
+            .headers(headers)
+            .body(errorBody(ErrorCode.INVALID_INPUT))
 
     override fun handleHttpMessageNotReadable(
         ex: HttpMessageNotReadableException,
         headers: HttpHeaders,
         status: HttpStatusCode,
         request: WebRequest,
-    ): ResponseEntity<Any>? {
-        val errorCode = ErrorCode.INVALID_INPUT
-        val body = errorBody(errorCode)
-        return ResponseEntity.status(errorCode.httpStatus).headers(headers).body(body)
-    }
+    ): ResponseEntity<Any>? =
+        ResponseEntity
+            .status(ErrorCode.INVALID_INPUT.httpStatus)
+            .headers(headers)
+            .body(errorBody(ErrorCode.INVALID_INPUT))
 
     @ExceptionHandler(Exception::class)
     fun handleUnexpected(e: Exception): ResponseEntity<ApiResponse<Nothing>> {
         logger.error { "Unexpected error: ${e.message}\n${e.stackTraceToString()}" }
-        val errorCode = ErrorCode.INTERNAL_ERROR
-        val body = errorBody(errorCode)
-        return ResponseEntity.status(errorCode.httpStatus).body(body)
+        return ResponseEntity.status(ErrorCode.INTERNAL_ERROR.httpStatus).body(errorBody(ErrorCode.INTERNAL_ERROR))
     }
 
     private fun errorBody(errorCode: ErrorCode): ApiResponse<Nothing> = ApiResponse.error(ErrorDetail.from(errorCode))

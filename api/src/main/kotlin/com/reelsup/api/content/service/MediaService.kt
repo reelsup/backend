@@ -60,6 +60,13 @@ class MediaService(
 
     fun getMediaByContentId(contentId: Long): List<Media> = mediaRepository.findByContentId(contentId)
 
+    fun getMediaByContentIds(contentIds: List<Long>): Map<Long, List<Media>> =
+        if (contentIds.isEmpty()) {
+            emptyMap()
+        } else {
+            mediaRepository.findByContentIdIn(contentIds).groupBy { it.content.id }
+        }
+
     fun getThumbnailUrl(contentId: Long): String? =
         mediaRepository
             .findByContentIdAndTypeIn(

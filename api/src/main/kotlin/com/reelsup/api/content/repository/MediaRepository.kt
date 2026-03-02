@@ -22,4 +22,6 @@ interface MediaRepository : JpaRepository<Media, Long> {
         contentId: Long,
         status: MediaStatus,
     ): Boolean
+
+    fun findByContentIdIn(contentIds: List<Long>): List<Media>
 }

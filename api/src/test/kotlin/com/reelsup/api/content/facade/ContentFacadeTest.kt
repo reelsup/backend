@@ -88,7 +88,7 @@ class ContentFacadeTest :
             every { content.status } returns ContentStatus.DRAFT
             every { contentService.getContent(100L) } returns content
             every { mediaService.getMediaByContentId(100L) } returns emptyList()
-            justRun { contentService.publishContent(content) }
+            every { contentService.publishContent(content) } returns true
 
             `when`("DRAFT 상태에서 게시하면") {
                 contentFacade.publishContent(1L, 100L)
