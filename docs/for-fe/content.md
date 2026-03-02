@@ -567,6 +567,58 @@ Body 없음.
 
 ---
 
+### POST /api/v1/contents/{contentId}/ai-analysis
+
+AI 캡션/해시태그 추천. **인증 필요**.
+콘텐츠를 기반으로 AI가 캡션과 해시태그를 추천합니다.
+
+**Request**
+
+Body 없음.
+
+**Response** `200 OK`
+```json
+{
+  "success": true,
+  "data": {
+    "suggestedCaptions": [
+      "오늘도 열심히 촬영한 릴스! 🎬",
+      "새로운 콘텐츠가 왔어요 ✨"
+    ],
+    "suggestedHashtags": [
+      "#릴스",
+      "#reelsup",
+      "#인스타그램"
+    ]
+  },
+  "error": null,
+  "metadata": {
+    "timestamp": "2026-03-01T12:00:00",
+    "requestId": "abc-123"
+  }
+}
+```
+
+| 필드 | 타입 | 설명 |
+|------|------|------|
+| data.suggestedCaptions | string[] | AI가 추천한 캡션 목록 |
+| data.suggestedHashtags | string[] | AI가 추천한 해시태그 목록 |
+
+> **FE 권장 구현:**
+> - 추천 캡션을 리스트로 표시 → 사용자가 선택하면 캡션 입력란에 자동 입력
+> - 추천 해시태그를 태그 형태로 표시 → 클릭 시 캡션 끝에 추가
+> - 로딩 시간이 있을 수 있으므로 로딩 인디케이터 표시 권장
+
+**에러**
+
+| code | 상황 |
+|------|------|
+| CT001 | 존재하지 않는 콘텐츠 ID |
+| CT005 | 본인의 콘텐츠가 아님 |
+| AI001 | AI 분석 실패 (외부 AI 서비스 장애) |
+
+---
+
 ## FE 구현 가이드
 
 ### 콘텐츠 생성 → 미디어 업로드 플로우
@@ -577,6 +629,7 @@ Body 없음.
 3. PUT  <presignedUrl>                         → S3에 직접 파일 업로드
 4. POST /contents/{id}/media/{mediaId}/confirm → 업로드 완료 확인
 5. PATCH /contents/{id}                        → 캡션 수정 (필요 시)
+5a. POST /contents/{id}/ai-analysis            → AI 캡션/해시태그 추천 (선택)
 6. POST /contents/{id}/publish 또는 /schedule  → 게시 또는 예약
 7. GET  /contents/{id}                         → polling (게시 시 비동기 완료 대기)
 ```
@@ -602,7 +655,8 @@ API 호출 → 에러 응답
   ├─ error.code: CT005 (403) → "접근 권한이 없습니다" → 목록으로 이동
   ├─ error.code: CT006 (400) → "예약 시간은 현재 이후여야 합니다" → 시간 재선택
   ├─ error.code: CT007 (502) → "게시에 실패했습니다. 잠시 후 재시도해주세요"
-  └─ error.code: CT008 (400) → "캡션은 2,200자까지 입력 가능합니다"
+  ├─ error.code: CT008 (400) → "캡션은 2,200자까지 입력 가능합니다"
+  └─ error.code: AI001 (502) → "AI 분석에 실패했습니다. 잠시 후 재시도해주세요"
 ```
 
 ---

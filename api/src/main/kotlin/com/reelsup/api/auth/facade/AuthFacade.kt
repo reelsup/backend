@@ -29,14 +29,15 @@ class AuthFacade(
             userService.findByProviderAndProviderId(request.provider, payload.subject)
                 ?: userService
                     .createUser(
-                        CreateUserRequest(
-                            provider = request.provider,
-                            providerId = payload.subject,
-                            email = payload.email ?: "${payload.subject}@${request.provider.name.lowercase()}.user",
-                            nickname = payload.name ?: "User-${payload.subject.take(DEFAULT_NICKNAME_LENGTH)}",
-                            profileImageUrl = payload.picture,
-                            role = if (request.provider == AuthProvider.MASTER) UserRole.MASTER else UserRole.USER,
-                        ),
+                        request =
+                            CreateUserRequest(
+                                provider = request.provider,
+                                providerId = payload.subject,
+                                email = payload.email ?: "${payload.subject}@${request.provider.name.lowercase()}.user",
+                                nickname = payload.name ?: "User-${payload.subject.take(DEFAULT_NICKNAME_LENGTH)}",
+                                profileImageUrl = payload.picture,
+                            ),
+                        role = if (request.provider == AuthProvider.MASTER) UserRole.MASTER else UserRole.USER,
                     ).also {
                         logger.info { "New user created via ${request.provider}: ${it.id}" }
                     }

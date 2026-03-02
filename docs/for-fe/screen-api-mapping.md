@@ -121,6 +121,7 @@ sequenceDiagram
 | 3 | `PUT <presignedUrl>` | (S3 직접 업로드) |
 | 4 | `POST /api/v1/contents/{id}/media/{mediaId}/confirm` | 업로드 완료 |
 | 5 | `PATCH /api/v1/contents/{id}` | 캡션 입력/수정 |
+| 5a | `POST /api/v1/contents/{contentId}/ai-analysis` | "AI 추천" 버튼 (선택) |
 | 6a | `POST /api/v1/contents/{id}/publish` | "게시" 버튼 |
 | 6b | `POST /api/v1/contents/{id}/schedule` | "예약" 버튼 |
 
@@ -171,6 +172,11 @@ sequenceDiagram
     S3-->>FE: 200 OK
     FE->>BE: POST /api/v1/contents/42/media/11/confirm
     BE-->>FE: 200 {status: "UPLOADED"}
+
+    User->>FE: "AI 추천" 버튼 클릭
+    FE->>BE: POST /api/v1/contents/42/ai-analysis
+    BE-->>FE: 200 {suggestedCaptions: [...], suggestedHashtags: [...]}
+    FE->>User: 추천 캡션/해시태그 표시
 
     User->>FE: 캡션 입력 "오늘의 릴스 #shorts"
     FE->>BE: PATCH /api/v1/contents/42<br/>{caption: "오늘의 릴스 #shorts"}
@@ -331,6 +337,7 @@ sequenceDiagram
 | CT005 | 상세 | "접근 권한이 없습니다" → 보관함으로 이동 |
 | CT008 | 에디터 | "캡션은 2,200자까지" → 입력 UI에서 글자 수 제한 (사전 검증 권장) |
 | CT010 | 에디터 (게시) | "업로드가 완료되지 않은 미디어가 있습니다" → 미디어 상태 확인 |
+| AI001 | 에디터 (AI 추천) | "AI 분석에 실패했습니다" → 재시도 안내 또는 수동 입력 유도 |
 | A002 | 전역 | 토큰 만료 → `POST /auth/refresh`로 자동 갱신, 실패 시 로그인 화면 |
 
 ---
@@ -377,6 +384,11 @@ sequenceDiagram
     FE->>BE: POST /contents/42/media/11/confirm
     BE-->>FE: {status: UPLOADED}
 
+    %% AI 추천 (선택)
+    User->>FE: "AI 추천" 버튼
+    FE->>BE: POST /contents/42/ai-analysis
+    BE-->>FE: {suggestedCaptions, suggestedHashtags}
+
     %% 캡션 수정
     User->>FE: 캡션 입력
     FE->>BE: PATCH /contents/42 {caption: "..."}
@@ -412,6 +424,7 @@ sequenceDiagram
 | | `<presignedUrl>` | PUT | S3 직접 업로드 |
 | | `/contents/{id}/media/{mediaId}/confirm` | POST | 업로드 확인 |
 | | `/contents/{id}` | PATCH | 캡션 수정 |
+| **에디터 (AI 추천)** | `/contents/{contentId}/ai-analysis` | POST | 캡션/해시태그 추천 |
 | **에디터 (편집)** | `/contents/{id}` | GET | 기존 데이터 로드 |
 | | (이하 생성과 동일) | | |
 | **게시** | `/contents/{id}/publish` | POST | 비동기 |

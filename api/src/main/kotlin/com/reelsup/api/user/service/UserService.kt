@@ -6,6 +6,7 @@ import com.reelsup.api.user.exception.UserNotFoundException
 import com.reelsup.api.user.repository.UserRepository
 import com.reelsup.common.entity.User
 import com.reelsup.common.enums.AuthProvider
+import com.reelsup.common.enums.UserRole
 import io.github.oshai.kotlinlogging.KotlinLogging
 import org.springframework.data.domain.Page
 import org.springframework.data.domain.Pageable
@@ -35,7 +36,10 @@ class UserService(
     fun getUsers(pageable: Pageable): Page<User> = userRepository.findAll(pageable)
 
     @Transactional
-    fun createUser(request: CreateUserRequest): User {
+    fun createUser(
+        request: CreateUserRequest,
+        role: UserRole = UserRole.USER,
+    ): User {
         val user =
             User(
                 provider = request.provider,
@@ -43,7 +47,7 @@ class UserService(
                 email = request.email,
                 nickname = request.nickname,
                 profileImageUrl = request.profileImageUrl,
-                role = request.role,
+                role = role,
             )
 
         return userRepository.save(user).also {
