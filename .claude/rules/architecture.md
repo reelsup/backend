@@ -92,31 +92,22 @@ com.reelsup.api/
 └── config/            # Spring 설정 클래스
 ```
 
-## API 에러 응답 (RFC 9457 Problem Details)
+## 공통 응답 형식 (Envelope)
 
-에러 응답은 Spring Framework 7 네이티브 지원 `ProblemDetail` 사용 (RFC 9457 표준):
+모든 API 응답은 `ApiResponseAdvice`에 의해 자동으로 Envelope 구조로 래핑된다.
+Controller는 도메인 객체를 직접 반환하고, Advice가 자동으로 `{ success, data, error, metadata }` 형식으로 래핑한다.
 
-```json
-{
-  "type": "https://api.reelsup.com/problems/user-not-found",
-  "title": "User Not Found",
-  "status": 404,
-  "detail": "사용자를 찾을 수 없습니다: 123",
-  "instance": "/api/v1/users/123",
-  "code": "USER_NOT_FOUND"
-}
-```
-
-성공 응답은 도메인 객체를 직접 반환 (HTTP 상태 코드로 성공/실패 구분):
+- **Controller**: 기존처럼 도메인 DTO 직접 반환 (변경 없음)
+- **성공 응답**: `ApiResponseAdvice`가 자동 래핑
+- **에러 응답**: `GlobalExceptionHandler`가 Envelope 형식 생성
+- **204 No Content**: body 없음 (Envelope 미적용)
+- **Page\<T>**: pagination이 metadata로 자동 추출
+- **Paginated 인터페이스**: pagination 필드가 metadata로 자동 추출
 
 ```kotlin
-// 성공: 200 OK + body
+// Controller 코드 — 변경 없음
 @GetMapping("/{id}")
 fun getUser(@PathVariable id: Long): UserResponse = userFacade.getUser(id)
 
-// 생성: 201 Created
-@PostMapping
-@ResponseStatus(HttpStatus.CREATED)
-fun createUser(@Valid @RequestBody request: CreateUserRequest): UserResponse =
-    userFacade.createUser(request)
+// 실제 응답: { "success": true, "data": { "id": 1, ... }, "metadata": { ... } }
 ```

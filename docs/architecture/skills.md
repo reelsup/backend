@@ -8,6 +8,8 @@
 
 ```
 .claude/skills/
+├── interview/           # /interview — 피처 요구사항 인터뷰 → SPEC.md 생성
+│   └── SKILL.md
 ├── implement/           # /implement — 기능 구현 오케스트레이터
 │   └── SKILL.md
 ├── simplify/            # /simplify — PR 전 코드 정리 (병렬)
@@ -28,6 +30,7 @@
 
 | 스킬 | 유형 | 에이전트 활용 |
 |------|------|-------------|
+| `/interview` | **요구사항 인터뷰** | 자체 수행 (읽기 + SPEC.md 작성) |
 | `/implement` | **오케스트레이터** | feature-impl, test-runner, impl-reviewer, senior-reviewer 위임 |
 | `/simplify` | **자동 수정** | 3개 병렬 에이전트 (lint, 품질, 준수) — 직접 코드 수정 |
 | `/code-review` | **통합 검증** | test-runner, impl-reviewer, senior-reviewer 위임 |
@@ -38,6 +41,7 @@
 
 | 스킬 | Write/Edit | Task | 근거 |
 |------|-----------|------|------|
+| interview | Write만 | ❌ | SPEC.md 작성만, 코드 수정 없음 |
 | implement | ✅ | ✅ | 코드 작성 + 에이전트 위임 |
 | simplify | ✅ | ✅ | 코드 자동 수정 + 에이전트 위임 |
 | code-review | ❌ | ✅ | 읽기 전용 + 에이전트 위임 |
@@ -47,6 +51,23 @@
 ---
 
 ## 스킬별 상세
+
+### /interview — 피처 요구사항 인터뷰
+
+4단계 워크플로우:
+
+```
+Phase 1: 컨텍스트 수집 — 기존 코드 스캔 + 관련 문서 확인
+Phase 2: 인터뷰 — AskUserQuestion으로 모호한 점 해소 (1~3개씩)
+Phase 3: SPEC.md 생성 — docs/spec/SPEC-{feature-name}.md 작성
+Phase 4: 사용자 확인 — spec 요약 → 승인 → /implement로 연결
+```
+
+핵심 설계:
+- **뻔한 질문 금지**: 코드베이스에서 유추 가능한 것은 묻지 않음
+- **카테고리 선별**: 기능 범위, API 계약, 비즈니스 규칙, 외부 연동, 테스트 전략 중 해당되는 것만
+- **SPEC.md → /implement 연결**: `/interview`로 생성한 spec을 `/implement`의 입력으로 사용
+- **도구 권한**: Read, Write, Grep, Glob만 (코드 수정 없음, SPEC.md 작성만)
 
 ### /implement (148줄) — 구현 오케스트레이터
 
@@ -116,7 +137,8 @@ SpringDoc 어노테이션 완성도 검사:
 
 ```bash
 # 슬래시 커맨드로 호출
-/implement User 도메인 CRUD API 구현
+/interview 카카오 소셜 로그인 추가
+/implement docs/spec/SPEC-kakao-oauth.md
 /simplify
 /simplify api/src/main/kotlin/com/reelsup/api/user/
 /code-review api/src/main/kotlin/com/reelsup/api/user/
@@ -128,7 +150,7 @@ SpringDoc 어노테이션 완성도 검사:
 
 ## 검증 결과
 
-- [x] 5개 스킬 생성 (implement, simplify, code-review, api-docs, gradle-review)
+- [x] 6개 스킬 생성 (interview, implement, simplify, code-review, api-docs, gradle-review)
 - [x] YAML frontmatter 공식 필드만 사용 (name, description, argument-hint, allowed-tools)
 - [x] implement/code-review: Task tool로 에이전트 위임 (disable-model-invocation 미사용)
 - [x] api-docs/gradle-review: 읽기 전용 단독 검증

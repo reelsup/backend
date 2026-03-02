@@ -6,9 +6,30 @@ paths:
 
 # 에러 처리 규칙
 
-## RFC 9457 Problem Details (Spring Framework 7 네이티브)
+## 공통 Envelope 응답 구조
 
-에러 응답은 RFC 9457 표준을 따른다. Spring Framework 7의 `ProblemDetail` 클래스를 직접 활용한다.
+모든 API 응답은 `ApiResponseAdvice`에 의해 자동으로 Envelope 구조로 래핑된다.
+에러 응답은 `GlobalExceptionHandler`가 Envelope 형식으로 생성하며, 에러 필드 내부에 RFC 9457 ProblemDetail 필드를 포함한다.
+
+**에러 응답 형식:**
+```json
+{
+  "success": false,
+  "data": null,
+  "error": {
+    "code": "U001",
+    "message": "사용자를 찾을 수 없습니다: 123",
+    "type": "about:blank",
+    "title": "User Not Found",
+    "status": 404,
+    "instance": "/api/v1/users/123"
+  },
+  "metadata": {
+    "timestamp": "2026-03-01T12:00:00",
+    "requestId": "abc-123"
+  }
+}
+```
 
 ## 예외 클래스 네이밍
 
@@ -18,26 +39,19 @@ paths:
 class UserNotFoundException(id: Long) :
     BusinessException(ErrorCode.USER_NOT_FOUND, "사용자를 찾을 수 없습니다: $id")
 
-class EmailDuplicateException(email: String) :
-    BusinessException(ErrorCode.EMAIL_DUPLICATE, "이미 사용 중인 이메일입니다: $email")
+class UserDuplicateProviderException(provider: String) :
+    BusinessException(ErrorCode.USER_DUPLICATE_PROVIDER, "이미 등록된 소셜 계정입니다: $provider")
 ```
 
 ## 예외 계층
 
-`ErrorResponseException`을 상속하여 ProblemDetail을 자동 생성:
+`RuntimeException`을 상속하여 비즈니스 예외를 정의:
 
 ```kotlin
 abstract class BusinessException(
     val errorCode: ErrorCode,
-    detail: String = errorCode.message,
-) : ErrorResponseException(
-    errorCode.httpStatus,
-    ProblemDetail.forStatusAndDetail(errorCode.httpStatus, detail).apply {
-        title = errorCode.title
-        setProperty("code", errorCode.code)
-    },
-    null,
-)
+    override val message: String = errorCode.message,
+) : RuntimeException(message)
 
 // 도메인별 예외
 class UserNotFoundException(id: Long) :
@@ -59,46 +73,28 @@ enum class ErrorCode(
 
     // User
     USER_NOT_FOUND("U001", "User Not Found", "사용자를 찾을 수 없습니다", HttpStatus.NOT_FOUND),
-    EMAIL_DUPLICATE("U002", "Email Duplicate", "이미 사용 중인 이메일입니다", HttpStatus.CONFLICT),
+    USER_DUPLICATE_PROVIDER("U002", "Duplicate Provider", "이미 등록된 소셜 계정입니다", HttpStatus.CONFLICT),
 }
 ```
 
 ## GlobalExceptionHandler
 
-`ResponseEntityExceptionHandler`를 상속하면 Spring MVC 표준 예외가 자동으로 ProblemDetail로 변환된다:
+`GlobalExceptionHandler`가 모든 예외를 잡아서 Envelope 형식의 에러 응답을 생성한다:
 
 ```kotlin
 @RestControllerAdvice
-class GlobalExceptionHandler : ResponseEntityExceptionHandler() {
+class GlobalExceptionHandler {
 
-    // BusinessException은 ErrorResponseException을 상속하므로
-    // Spring이 자동으로 ProblemDetail 응답을 생성한다.
-    // 추가 커스터마이징이 필요한 경우만 @ExceptionHandler 선언.
+    @ExceptionHandler(BusinessException::class)
+    fun handleBusiness(e: BusinessException, request: WebRequest): ResponseEntity<ApiResponse<Nothing>> {
+        return ApiResponse.error(e.errorCode, e.message, request)
+    }
 
     @ExceptionHandler(Exception::class)
-    fun handleUnexpected(e: Exception, request: WebRequest): ProblemDetail {
+    fun handleUnexpected(e: Exception, request: WebRequest): ResponseEntity<ApiResponse<Nothing>> {
         log.error("Unexpected error", e)
-        return ProblemDetail.forStatusAndDetail(
-            HttpStatus.INTERNAL_SERVER_ERROR,
-            "서버 내부 오류가 발생했습니다",
-        ).apply {
-            title = "Internal Server Error"
-            setProperty("code", "C002")
-        }
+        return ApiResponse.error(ErrorCode.INTERNAL_ERROR, "서버 내부 오류가 발생했습니다", request)
     }
-}
-```
-
-## 응답 예시 (RFC 9457)
-
-```json
-{
-  "type": "about:blank",
-  "title": "User Not Found",
-  "status": 404,
-  "detail": "사용자를 찾을 수 없습니다: 123",
-  "instance": "/api/v1/users/123",
-  "code": "U001"
 }
 ```
 
@@ -109,4 +105,4 @@ class GlobalExceptionHandler : ResponseEntityExceptionHandler() {
 3. 예외 메시지에 디버깅 정보 포함 (ID, 이메일 등)
 4. 외부 API 호출 실패: 도메인 예외로 래핑 후 throw
 5. `try-catch` 남용 금지 — 예측 가능한 실패는 비즈니스 로직으로 처리
-6. **커스텀 Envelope 패턴 사용 금지** — RFC 9457 ProblemDetail 표준 사용
+6. **에러 응답도 공통 Envelope 사용** — `GlobalExceptionHandler`가 `{ success, data, error, metadata }` 형식으로 생성
